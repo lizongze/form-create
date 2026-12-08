@@ -24,6 +24,8 @@
 
 **FormCreate 是一个可以通过 JSON 生成具有动态渲染、数据收集、验证和提交功能的低代码表单生成组件。支持8个UI框架，适配移动端，并且支持生成任何 Vue 组件。内置20+种常用表单组件和自定义组件，再复杂的表单都可以轻松搞定。**
 
+> **React + antd 移植版**：本仓库的 `react` 分支在官方 `next` 源码基础上新增了 `packages/react`（包名 `@form-create/react`），把运行时与设计器移植到 React 18 + antd 6，不依赖 Vue。详见 [packages/react/README.md](packages/react/README.md)。
+
 [![FcDesigner](https://static.form-create.com/file/img/banner-m2.jpg?20260306)](https://pro.form-create.com/view)
 
 ## 特点
@@ -143,3 +145,5 @@ npm install @form-create/element-ui@next
 [MIT](http://opensource.org/licenses/MIT)
 
 Copyright (c) 2018-present xaboy
+
+> AI生成

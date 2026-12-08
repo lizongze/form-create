@@ -1,11 +1,15 @@
 {
     "name": "form-create",
     "private": true,
-    "description": "FormCreate 低代码表单渲染器，通过 JSON 数据驱动表单渲染（Vue 3）",
+    "description": "FormCreate 低代码表单渲染器，通过 JSON 数据驱动表单渲染（Vue 3；react 分支含 React + antd 移植版 packages/react）",
     "scripts": {
         "component:build": "pnpm -r --filter \"./components/**\" run build:component:vite",
         "lib:build": "pnpm -r --filter \"./packages/**\" run build:lib",
         "build": "pnpm run component:build && pnpm run lib:build",
+        "react:build": "pnpm --filter @form-create/react run build",
+        "react:test": "pnpm --filter @form-create/react run test",
+        "react:typecheck": "pnpm --filter @form-create/react run typecheck",
+        "dev:react": "pnpm --filter @form-create/react run dev",
         "dev:ele": "pnpm --filter @form-create/element-ui run dev:ele",
         "dev:antdv": "pnpm --filter @form-create/ant-design-vue run dev:antdv",
         "dev:antdv-next": "pnpm --filter @form-create/antdv-next run dev:antdv-next",

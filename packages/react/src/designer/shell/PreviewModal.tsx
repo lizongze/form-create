@@ -1,0 +1,108 @@
+/**
+ * 预览弹窗（`FcDesigner.vue` 的 `._fd-preview-dialog`，D5d）。
+ *
+ * 四个页签：表单模式（真实渲染）/ 组件模式 / HTML 模式 / SQL 模式。
+ * 源码页签带复制按钮；上游用 highlight.js 高亮，本仓未引入该依赖，直接展示源码（差异已记录）。
+ *
+ * 表单模式用 `formCreate.create()` 直接挂到宿主 div：Modal 内再套 FcForm 时，
+ * 受弹窗挂载时序影响会偶发空白表单，这条路径与 canvas 之外的官方 API 一致、行为稳定。
+ */
+import { useEffect, useRef, useState } from 'react';
+
+import { Modal, Tabs } from 'antd';
+
+import { designerForm } from '../utils/form';
+
+export interface PreviewModalProps {
+  designer: any;
+  previewSlots?: Record<string, any>;
+}
+
+export function PreviewModal(props: PreviewModalProps) {
+  const { designer } = props;
+  const state = designer.state;
+  const t = state.t;
+  const preview = state.preview;
+  const visible = !!preview.state;
+  const status = state.previewStatus;
+
+  // 注意：所有 hooks 必须在任何 return 之前调用（弹窗开关会让本组件多次渲染）
+  const [mounted, setMounted] = useState(false);
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!visible) setMounted(false);
+  }, [visible]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!visible || !mounted || status !== 'form' || !host) return;
+    host.innerHTML = '';
+    // create() 内部用 flushSync 同步渲染，不能在 effect 里直接调用（React 会告警并可能抛错）
+    const timer = setTimeout(() => {
+      try {
+        const api = (designerForm as any).create(preview.rule || [], { ...(preview.option || {}), el: host });
+        if (api) preview.api = api;
+      } catch (e) {
+        // 预览失败不应影响弹窗本身
+        // eslint-disable-next-line no-console
+        console.error('[form-create designer] preview render failed', e);
+      }
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      if (host) host.innerHTML = '';
+    };
+  }, [visible, mounted, status, preview.key]);
+
+  if (!visible) return null;
+
+  const config = (key: string, def?: any) => designer.getConfig(key, def);
+
+  const tabs = [
+    { key: 'form', label: t('form.formMode'), visible: config('showPreviewForm', true) !== false },
+    { key: 'component', label: t('form.componentMode'), visible: config('showPreviewComponent', true) !== false },
+    { key: 'html', label: t('form.htmlMode'), visible: config('showPreviewHtml', true) !== false },
+    { key: 'sql', label: t('form.sqlMode'), visible: config('showPreviewSql', true) !== false },
+  ].filter((tab) => tab.visible);
+
+  const source = status === 'component' ? preview.component : status === 'html' ? preview.html : preview.sql;
+
+  return (
+    <Modal
+      className="_fd-preview-dialog"
+      open
+      width="80%"
+      centered
+      destroyOnHidden
+      footer={null}
+      afterOpenChange={(open) => setMounted(open)}
+      onCancel={() => {
+        if (designer.closePreview) designer.closePreview();
+      }}
+    >
+      <Tabs
+        className="_fd-preview-tabs"
+        activeKey={status}
+        onChange={(key) => {
+          state.previewStatus = key;
+        }}
+        items={tabs.map((tab) => ({ key: tab.key, label: tab.label }))}
+      />
+      {['component', 'html', 'sql'].indexOf(status) > -1 ? (
+        <div className="_fd-preview-copy" onClick={() => designer.copyCode(String(source || ''))}>
+          <i className="fc-icon icon-copy" />
+        </div>
+      ) : null}
+      {status === 'form' ? (
+        <div ref={hostRef} className="_fd-preview-form" />
+      ) : (
+        <pre className="_fd-preview-code">
+          <code>{String(source || '')}</code>
+        </pre>
+      )}
+    </Modal>
+  );
+}
+
+export default PreviewModal;
