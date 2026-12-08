@@ -178,6 +178,8 @@ export function createDesignerState(
       hiddenDragBtn,
       fieldReadonly,
       device: configRef.device || 'pc',
+      // 右栏宽度（拖动收起按钮调整；收起再展开时保留）
+      rightWidth: 320,
       activeModule: 'base',
       activeTab: 'form',
       activeMenuTab: 'menu',

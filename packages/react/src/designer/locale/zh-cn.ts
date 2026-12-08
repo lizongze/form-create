@@ -350,6 +350,7 @@ const ZhCn = {
         unload: '确定离开当前页面吗?',
         comList: '组件列表',
         childrenList: '子节点列表',
+        resize: '拖动调整宽度，点击收起',
         addTab: '新增选项卡',
         removeTab: '删除选项卡',
         emptyTabs: '暂无选项卡，点击右上角 + 新增',

@@ -349,6 +349,7 @@ const En = {
         unload: 'Are you sure you want to leave the current page?',
         comList: 'Component',
         childrenList: 'Child Nodes',
+        resize: 'Drag to resize, click to collapse',
         addTab: 'Add tab',
         removeTab: 'Remove tab',
         emptyTabs: 'No tabs yet. Click + on the right to add one.',

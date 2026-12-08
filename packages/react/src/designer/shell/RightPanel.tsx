@@ -7,6 +7,7 @@
  * 面板本体在 `panels.tsx`（D5b-2），事件区用 `EventConfig` 组件。
  */
 import { Divider, Input, Switch } from 'antd';
+import { useEffect, useRef, useState } from 'react';
 
 /** antd 的 Divider 不接受 id（上游用它做锚点），这里包一层容器保留锚点 */
 function SectionDivider(props: { id?: string; children?: any }) {
@@ -28,11 +29,28 @@ export interface RightPanelProps {
   panels: Record<string, any>;
 }
 
+/** 右栏宽度范围：比默认 320 窄一点也行，宽到 760（再宽会把画布挤没） */
+export function clampRightWidth(width: number): number {
+  const viewportMax =
+    typeof window !== 'undefined' && window.innerWidth ? Math.max(320, window.innerWidth - 360) : 760;
+  return Math.min(Math.max(240, Math.round(Number(width) || 320)), Math.min(760, viewportMax));
+}
+
 export function RightPanel(props: RightPanelProps) {
   const { designer, panels } = props;
   const state = designer.state;
   const t = state.t;
   const config = (key: string, def?: any) => designer.getConfig(key, def);
+  const [width, setWidth] = useState(() => clampRightWidth(Number(state.rightWidth) || 320));
+  const dragRef = useRef<{ startX: number; startWidth: number; moved: boolean } | null>(null);
+
+  useEffect(() => {
+    // 组件卸载（收起）时清掉拖拽期的全局副作用
+    return () => {
+      dragRef.current = null;
+      if (typeof document !== 'undefined') document.body.classList.remove('_fc-r-resizing');
+    };
+  }, []);
 
   if (state.hiddenRight) return null;
   if (config('showConfig') === false) return null;
@@ -50,20 +68,54 @@ export function RightPanel(props: RightPanelProps) {
 
   const configAreas = {
     gridTemplateAreas: designer.configFormOrderStyle(),
+    // 列宽跟随面板宽度（原来固定 280px，拖动加宽后表单不会跟着变宽）
+    gridTemplateColumns: 'minmax(0, 1fr)',
   } as any;
+
+  /** 按住左侧收起按钮拖动 = 调面板宽度；不移动直接松开 = 收起面板（保持原行为） */
+  const startResize = (event: any) => {
+    if (event.button !== 0 && event.button !== undefined) return;
+    event.preventDefault?.();
+    const startX = event.clientX;
+    const startWidth = width;
+    dragRef.current = { startX, startWidth, moved: false };
+    if (typeof document !== 'undefined') document.body.classList.add('_fc-r-resizing');
+
+    const onMove = (ev: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      const delta = drag.startX - ev.clientX;
+      if (!drag.moved && Math.abs(delta) <= 3) return;
+      drag.moved = true;
+      const next = clampRightWidth(drag.startWidth + delta);
+      state.rightWidth = next;
+      setWidth(next);
+    };
+    const onUp = () => {
+      const drag = dragRef.current;
+      dragRef.current = null;
+      if (typeof document !== 'undefined') document.body.classList.remove('_fc-r-resizing');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      if (drag && !drag.moved) {
+        state.hiddenRight = true;
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
 
   const ruleTitle = (rule: any) =>
     rule && rule.warning ? <Warning tooltip={rule.warning}>{rule.title}</Warning> : rule && rule.title;
 
   return (
-    <div className="_fc-r" style={{ width: 320, flex: '0 0 320px' }}>
+    <div className="_fc-r" style={{ width, flex: `0 0 ${width}px` }}>
       <div
         className="_fc-r-close"
-        title={t('designer.collapse') || '收起配置'}
-        style={{ width: 16, cursor: 'pointer' }}
-        onClick={() => {
-          state.hiddenRight = true;
-        }}
+        title={t('designer.resize') || '拖动调整宽度，点击收起'}
+        onPointerDown={startResize}
       >
         <i className="fc-icon icon-arrow" />
       </div>

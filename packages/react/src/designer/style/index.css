@@ -872,3 +872,15 @@
 ._fc-designer .CodeMirror-placeholder, ._fd-config-dialog .CodeMirror-placeholder, ._fd-struct-con .CodeMirror-placeholder {
     color: #aaaaaa !important;
 }
+
+/* ---- 右栏宽度可拖动（拖动左侧收起按钮）---- */
+._fc-r-close {
+  cursor: col-resize;
+  touch-action: none;
+}
+
+body._fc-r-resizing,
+body._fc-r-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
