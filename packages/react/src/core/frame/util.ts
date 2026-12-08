@@ -89,6 +89,37 @@ export function byCtx(rule: any): any {
   return rule.__fc__ || (rule.__origin__ ? rule.__origin__.__fc__ : null);
 }
 
+/**
+ * 清掉空的 `wrap.labelCol`（含 `style: {}`），并递归子规则。
+ *
+ * 为什么必须清：antd 里只要规则给了 `labelCol`（哪怕是空对象），Form.Item 就不再继承表单级
+ * `labelCol`。设计器里清空「标签的宽度」会留下 `wrap.labelCol.style = {}`，存进 `fields` 后，
+ * 运行时这些字段就退化成按内容自适应 —— 典型表现是「表单项」容器里子字段标签宽度不一致
+ * （预览/画布因为在设计器里跑过 `makeRule` 的 prune 所以正常）。
+ *
+ * 设计器 `makeRule` 与运行时解码 `decodeFields` 共用这一个实现，避免两边归一化口径不一致。
+ */
+export function pruneEmptyLabelCol(rule: any): any {
+  if (!rule || typeof rule !== 'object') return rule;
+  const wrap = rule.wrap;
+  if (wrap) {
+    const labelCol = wrap.labelCol;
+    if (labelCol) {
+      const style = labelCol.style;
+      if (style && (style.width === undefined || style.width === null || style.width === '')) {
+        delete wrap.labelCol;
+      } else if (!style && Object.keys(labelCol).length === 0) {
+        delete wrap.labelCol;
+      }
+    }
+    if (Object.keys(wrap).length === 0) delete rule.wrap;
+  }
+  if (Array.isArray(rule.children)) {
+    rule.children.forEach((child: any) => pruneEmptyLabelCol(child));
+  }
+  return rule;
+}
+
 export function invoke<T>(fn: () => T, def?: T): T | undefined {
   try {
     def = fn();

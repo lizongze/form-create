@@ -20,6 +20,7 @@
  * - I3 往返等价：`decode(encode(x))` 深比较相等，数组顺序保持。
  */
 import { parseJson, toJson } from '../utils/json';
+import { pruneEmptyLabelCol } from '../core/frame/util';
 
 export interface FormDataPayload {
   conf: string;
@@ -38,7 +39,10 @@ export function decodeFields(fields?: Array<string | Record<string, any>> | null
   if (!fields) return [];
   return fields
     .map((field) => (typeof field === 'string' ? parseJson(field) : field))
-    .filter((field) => field != null);
+    .filter((field) => field != null)
+    // 归一化：清掉空的 wrap.labelCol（历史数据里常有 `style: {}`），否则它会覆盖表单级 labelCol，
+    // 运行时标签宽度与预览/画布不一致（典型是「表单项」容器内的子字段）。原地整理解码结果。
+    .map((field) => pruneEmptyLabelCol(field));
 }
 
 /** option 对象 → `conf` 字符串 */

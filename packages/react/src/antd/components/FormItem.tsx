@@ -25,6 +25,10 @@ export function FcFormItem(props: FcFormItemProps) {
       className="fc-form-item-container"
       label={p.label}
       colon={false}
+      // 容器字段 `input: false`，渲染层不会给它套 Col（与非输入字段一致），
+      // 于是 Form.Item 成了表单 Row 的直接 flex 子项、会被压成内容宽度（labelCol 12.5% 也跟着变小）；
+      // 这里补满整行，让容器标签与其它字段共用同一个 labelCol。
+      style={{ width: '100%' }}
       labelCol={vertical || !width ? undefined : { style: { width: `${width}px` } }}
     >
       {/* 子字段强制横向 label（与参考实现一致：表单项标签在左、子字段各自 label 内联）。

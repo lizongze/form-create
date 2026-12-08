@@ -3,12 +3,14 @@
  *
  * 画布上显示：标签文本 + 子级拖放区（`makeRule` 已按 `drag: true` 注入 DragBox），
  * 空时提示「拖拽左侧列表中的组件到此处」。可与普通容器一样通过拖拽/点击添加子字段。
+ *
+ * 标签不用自绘：复用运行时 `FcFormItem` 的 antd `Form.Item`，因此默认继承画布表单的
+ * `labelCol`（与其它字段同一列），只有规则显式设置「标签的宽度」时才用固定宽度。
  */
 import { forwardRef } from 'react';
 
-import { Form } from 'antd';
-
 import { useDesigner } from '../designerState';
+import FcFormItem from '../../antd/components/FormItem';
 
 export interface FormItemViewProps {
   formCreateInject?: any;
@@ -32,31 +34,34 @@ export function formItemChildCount(rule: any): number {
 export const FormItemView = forwardRef<HTMLDivElement, FormItemViewProps>(function FormItemView(props, ref) {
   const designer: any = useDesigner();
   const rule = (props.formCreateInject && props.formCreateInject.rule) || {};
-  const label = (rule.props && rule.props.label) || '表单项';
+  const ruleProps = rule.props || {};
+  const label = ruleProps.label || '表单项';
   const count = formItemChildCount(rule);
-  const labelWidth = (rule.props && rule.props.labelWidth) || 100;
   return (
     <div className="_fd-form-item-design" ref={ref}>
-      <div className="_fd-form-item-label" style={{ flex: `0 0 ${labelWidth}px`, width: labelWidth }}>
-        {label}
-      </div>
-      <div
-        className="_fd-form-item-body"
-        role="group"
-        aria-label="表单项容器"
-        onClick={(e) => {
-          e.stopPropagation();
-          if (designer.toolActive) designer.toolActive(rule);
-        }}
+      {/* 标签与布局复用运行时容器 FcFormItem：label 走 antd Form.Item，未设「标签的宽度」时
+          继承画布表单的 labelCol（与其它表单项同一列），不再用写死的 100px。 */}
+      <FcFormItem
+        formCreateInject={props.formCreateInject}
+        label={label}
+        layout={ruleProps.layout}
+        labelWidth={ruleProps.labelWidth}
       >
-        {/* 嵌套 Form context（component=false）把子字段强制成横向 label，容器高度随内容自适应 */}
-        <Form layout={rule.props && rule.props.layout === 'vertical' ? 'vertical' : 'horizontal'} component={false} colon={false} labelCol={{ style: { width: 90 } }}>
+        <div
+          className="_fd-form-item-body"
+          role="group"
+          aria-label="表单项容器"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (designer.toolActive) designer.toolActive(rule);
+          }}
+        >
           {props.children}
-        </Form>
-        {count === 0 ? (
-          <div className="_fd-form-item-empty">拖拽左侧列表中的组件到此处</div>
-        ) : null}
-      </div>
+          {count === 0 ? (
+            <div className="_fd-form-item-empty">拖拽左侧列表中的组件到此处</div>
+          ) : null}
+        </div>
+      </FcFormItem>
     </div>
   );
 });

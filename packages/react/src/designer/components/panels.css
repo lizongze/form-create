@@ -1771,17 +1771,16 @@
 
 
 /* ---- 表单项容器（参照 ruoyi-office 容器组件 · 表单项）---- */
-._fd-form-item-design { width: 100%; border: 1px dashed #d4d7e0; border-radius: 4px; padding: 6px; box-sizing: border-box; background: #fff; }
-._fd-form-item-label { font-size: 13px; color: #595959; margin-bottom: 4px; }
-._fd-form-item-label:before { content: '*'; color: #ff4d4f; margin-right: 4px; visibility: hidden; }
+._fd-form-item-design { width: 100%; border: 1px dashed #d4d7e0; border-radius: 4px; padding: 6px 6px 6px 0; box-sizing: border-box; background: #fff; }
+/* 容器标签复用运行时 FcFormItem 的 antd Form.Item（未设标签宽度时继承表单 labelCol），这里只收掉默认下边距 */
+._fd-form-item-design > .ant-form-item,
+._fd-form-item-design .fc-form-item-container { margin-bottom: 0; }
 ._fd-form-item-body { min-height: 44px; }
 ._fd-form-item-body:empty:before,
 ._fd-form-item-empty { color: #bfbfbf; font-size: 13px; text-align: center; padding: 10px 0; }
 
-/* ---- 表单项容器：左标签 + 右内容（子字段横向 label）---- */
-._fd-form-item-design { display: flex; align-items: stretch; gap: 8px; }
-._fd-form-item-label { flex: 0 0 auto; text-align: right; padding-right: 8px; line-height: 32px; }
-._fd-form-item-body { flex: 1; min-width: 0; }
+/* ---- 表单项容器：子字段横向 label（容器标签走 antd Form.Item，不需要自定义列宽）---- */
+._fd-form-item-body { min-width: 0; }
 ._fd-form-item-body .ant-form-item { margin-bottom: 8px; }
 ._fd-form-item-body .ant-form-item-row { flex-wrap: nowrap; }
 ._fd-form-item-body .ant-form-item-label { flex: 0 0 90px; max-width: 90px; text-align: right; }

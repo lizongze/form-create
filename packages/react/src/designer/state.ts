@@ -19,6 +19,7 @@
 import { observable } from 'mobx';
 
 import { deepCopy, hasProperty, is, lower, mergeProps, toArray, uniqueId, upper } from '../utils';
+import { pruneEmptyLabelCol } from '../core/frame/util';
 import ruleList, { defaultDrag } from './config';
 import menus from './config/menu';
 import formBase from './config/base/form';
@@ -370,21 +371,8 @@ export function createDesignerState(
 
   // ---------- 规则构造 ----------
   // 空的 wrap.labelCol.style 会覆盖表单级 labelCol（表现为同一表单里标签宽度不一致）；
-  // 编辑「标签宽度」清空后 propFieldDeepFn 会留下空对象，这里统一清掉。
-  const pruneEmptyWrap = (rule: any) => {
-    const wrap = rule && rule.wrap;
-    if (!wrap) return;
-    const labelCol = wrap.labelCol;
-    if (labelCol) {
-      const style = labelCol.style;
-      if (style && (style.width === undefined || style.width === null || style.width === '')) {
-        delete wrap.labelCol;
-      } else if (!style && Object.keys(labelCol).length === 0) {
-        delete wrap.labelCol;
-      }
-    }
-    if (Object.keys(wrap).length === 0) delete rule.wrap;
-  };
+  // 编辑「标签宽度」清空后 propFieldDeepFn 会留下空对象，这里统一清掉（与运行时解码共用实现）。
+  const pruneEmptyWrap = (rule: any) => pruneEmptyLabelCol(rule);
 
   const makeRule = (config: any, _rule?: any) => {
     let rule = _rule || config.rule({ t });
