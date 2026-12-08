@@ -35,6 +35,7 @@ export interface DragContainerHandle {
   getList: () => any[];
   getMenu: () => any;
   getSlot: () => string | undefined;
+  getInsertList?: () => any[];
   /** 容器 DOM（用于按指针位置判定落点，优先命中内层容器） */
   getEl?: () => HTMLElement | null;
   /** 容器内排序：由 DragBox 自己处理（含回调时序） */
@@ -179,7 +180,7 @@ export function DesignerDragProvider(props: DesignerDragProviderProps) {
       const containerId = (pointerContainer && pointerContainer.id) || overData.containerId;
       const container = containers.current.get(containerId);
       if (!container || !activeData.menu) return;
-      const list = container.getList();
+      const list = container.getInsertList ? container.getInsertList() : container.getList();
       const index = Math.max(0, Math.min(resolveDropIndex(event.over, pointerY, list.length), list.length));
       designer.dragMenu({ menu: activeData.menu, children: list, index, slot: container.getSlot() });
       activeRef.current = null;
@@ -195,14 +196,26 @@ export function DesignerDragProvider(props: DesignerDragProviderProps) {
       const targetContainerId = (pointerContainer && pointerContainer.id) || overData.containerId;
       if (activeData.containerId === targetContainerId) {
         const targetIndex = resolveDropIndex(event.over, pointerY, activeData.index);
-        const list = source.getList();
+        // 视图列表可能只是「槽位过滤」后的子集（表格单元格）：真实顺序要落到 getInsertList 上，
+        // 否则改了过滤用的临时数组，画布上的规则没动。
+        const viewList = source.getList();
+        const list = source.getInsertList ? source.getInsertList() : viewList;
         if (targetIndex < 0 || targetIndex === activeData.index) {
           activeRef.current = null;
           return;
         }
-        const moved = list.splice(activeData.index, 1)[0];
-        const insert = targetIndex > activeData.index ? targetIndex - 1 : targetIndex;
-        list.splice(insert, 0, moved);
+        const moved = viewList[activeData.index];
+        if (list === viewList) {
+          list.splice(activeData.index, 1);
+          const insert = targetIndex > activeData.index ? targetIndex - 1 : targetIndex;
+          list.splice(insert, 0, moved);
+        } else if (moved) {
+          const neighbor = viewList[targetIndex];
+          const from = list.indexOf(moved);
+          if (from > -1) list.splice(from, 1);
+          const at = neighbor ? list.indexOf(neighbor) : -1;
+          list.splice(at > -1 ? at : list.length, 0, moved);
+        }
         if (designer.refreshCanvasTree) designer.refreshCanvasTree();
         else if (designer.getJson && designer.setRule) designer.setRule(designer.getJson());
         activeRef.current = null;
@@ -213,7 +226,10 @@ export function DesignerDragProvider(props: DesignerDragProviderProps) {
       const target = containers.current.get(targetContainerId);
       if (!target) return;
       const sourceList = source.getList();
-      const targetList = target.getList();
+      const sourceReal = source.getInsertList ? source.getInsertList() : sourceList;
+      // 槽位过滤后的子集（表格单元格）不能直接落地，命中不了真实列表就退回视图列表
+      const targetReal = target.getInsertList ? target.getInsertList() : target.getList();
+      const targetList = target.getInsertList ? targetReal : target.getList();
       const rule = sourceList[activeData.index];
       if (!rule) return;
       const sourceMenu = rule._menu || rule._config || rule._fc_drag_tag;
@@ -225,11 +241,13 @@ export function DesignerDragProvider(props: DesignerDragProviderProps) {
       if (targetMenu && typeof targetMenu.maxChildren === 'number' && targetList.length >= targetMenu.maxChildren) {
         return;
       }
-      const targetIndex = Math.max(
-        0,
-        Math.min(resolveDropIndex(event.over, pointerY, targetList.length), targetList.length),
-      );
-      sourceList.splice(activeData.index, 1);
+      const targetSlot = target.getSlot();
+      const targetIndex = target.getInsertList
+        ? targetList.length
+        : Math.max(0, Math.min(resolveDropIndex(event.over, pointerY, targetList.length), targetList.length));
+      const sourceIndex = sourceReal.indexOf(rule);
+      if (sourceIndex > -1) sourceReal.splice(sourceIndex, 1);
+      if (targetSlot) rule.slot = targetSlot;
       targetList.splice(targetIndex, 0, rule);
       designer.updateTree && designer.updateTree();
       designer.addOperationRecord && designer.addOperationRecord();

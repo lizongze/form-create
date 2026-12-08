@@ -48,6 +48,8 @@ export interface DragBoxProps {
   onAdd?: (evt: any) => void;
   /** false = 强制独立 DndContext（不接入画布跨容器拖拽），表格单元格用 */
   external?: boolean;
+  /** 落地插入用的真实列表（表格单元格传整张表的 children；默认与 list 相同） */
+  insertList?: any[];
   [key: string]: any;
 }
 
@@ -118,6 +120,7 @@ export const DragBox = forwardRef<HTMLDivElement, DragBoxProps>(function DragBox
     registry.register({
       id: containerId,
       getList: () => itemsRef.current,
+      getInsertList: () => props.insertList || itemsRef.current,
       getMenu: () => containerMenu,
       getSlot: () => (containerRule && containerRule.slot) || undefined,
       getEl: () => containerElRef.current,

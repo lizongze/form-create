@@ -560,14 +560,14 @@ export function TableView(props: TableViewProps) {
               </>
             }
           >
-            {list.length === 0 ? (
-              content
-            ) : (
             <DragBox
               tag="tableCell"
-              external={false}
               list={list}
-              formCreateInject={{ children, rule: inject.rule }}
+              insertList={children}
+              // `external` 交给共享 DndContext：否则单元格是独立 DndContext，
+              // 物料面板/画布里的组件都拖不进来（空单元格还会因为没有 DragBox 完全没有落点）。
+              // `slot` 通过 inject.rule 透传给 DragBox 的 getSlot()，落进来的规则才能带上单元格槽位。
+              formCreateInject={{ children, rule: { ...(inject.rule || {}), slot } }}
               onStart={() => designer.dragStart && designer.dragStart(children)}
               onUnchoose={(evt: any) => designer.dragUnchoose && designer.dragUnchoose(children, evt)}
               onEnd={(evt: any) => {
@@ -587,7 +587,6 @@ export function TableView(props: TableViewProps) {
             >
               {content}
             </DragBox>
-            )}
           </DragTool>
           {cell.slot.length && !content
             ? cell.slot.map((s: string) => (
