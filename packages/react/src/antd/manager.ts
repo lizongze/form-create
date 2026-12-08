@@ -326,6 +326,8 @@ const manager: Record<string, any> = {
       {
         className: 'fc-form-item fc-form-footer',
         key: `${this.key}fb`,
+        // 按钮行与最后一个字段留出间距（「表单项」这类字段自身 margin-bottom 为 0 时不至于贴住）
+        style: { marginTop: 16 },
         labelCol,
         wrapperCol,
         label: ' ',

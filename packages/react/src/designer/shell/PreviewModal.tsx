@@ -36,13 +36,28 @@ export function PreviewModal(props: PreviewModalProps) {
   }, [visible]);
 
   useEffect(() => {
+    // 组件/HTML/SQL 页签下线后，历史状态里残留的 previewStatus 统一回到「表单模式」
+    if (visible && status !== 'form') state.previewStatus = 'form';
+  }, [visible, status]);
+
+  useEffect(() => {
     const host = hostRef.current;
     if (!visible || !mounted || status !== 'form' || !host) return;
     host.innerHTML = '';
     // create() 内部用 flushSync 同步渲染，不能在 effect 里直接调用（React 会告警并可能抛错）
     const timer = setTimeout(() => {
       try {
-        const api = createRuntimeForm(preview.rule || [], { ...(preview.option || {}), el: host });
+        const option: any = { ...(preview.option || {}) };
+        // 预览里的主按钮与画布顶部「保存」一致：文案用保存，点击走设计器的 save（页面再弹保存确认框）
+        option.submitBtn = {
+          ...(option.submitBtn || {}),
+          innerText: t('props.save') || '保存',
+          click: () => {
+            if (designer.save) designer.save();
+            else if (designer.handleSave) designer.handleSave();
+          },
+        };
+        const api = createRuntimeForm(preview.rule || [], { ...option, el: host });
         if (api) preview.api = api;
       } catch (e) {
         // 预览失败不应影响弹窗本身
@@ -60,11 +75,9 @@ export function PreviewModal(props: PreviewModalProps) {
 
   const config = (key: string, def?: any) => designer.getConfig(key, def);
 
+  // 暂时只保留「表单模式」：生成组件 / 生成 HTML / 生成 SQL 先下线（源码与导出逻辑保留，恢复时放开即可）
   const tabs = [
     { key: 'form', label: t('form.formMode'), visible: config('showPreviewForm', true) !== false },
-    { key: 'component', label: t('form.componentMode'), visible: config('showPreviewComponent', true) !== false },
-    { key: 'html', label: t('form.htmlMode'), visible: config('showPreviewHtml', true) !== false },
-    { key: 'sql', label: t('form.sqlMode'), visible: config('showPreviewSql', true) !== false },
   ].filter((tab) => tab.visible);
 
   const source = status === 'component' ? preview.component : status === 'html' ? preview.html : preview.sql;
@@ -82,14 +95,16 @@ export function PreviewModal(props: PreviewModalProps) {
         if (designer.closePreview) designer.closePreview();
       }}
     >
-      <Tabs
-        className="_fd-preview-tabs"
-        activeKey={status}
-        onChange={(key) => {
-          state.previewStatus = key;
-        }}
-        items={tabs.map((tab) => ({ key: tab.key, label: tab.label }))}
-      />
+      {tabs.length > 1 ? (
+        <Tabs
+          className="_fd-preview-tabs"
+          activeKey={status}
+          onChange={(key) => {
+            state.previewStatus = key;
+          }}
+          items={tabs.map((tab) => ({ key: tab.key, label: tab.label }))}
+        />
+      ) : null}
       {['component', 'html', 'sql'].indexOf(status) > -1 ? (
         <div className="_fd-preview-copy" onClick={() => designer.copyCode(String(source || ''))}>
           <i className="fc-icon icon-copy" />
