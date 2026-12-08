@@ -12,7 +12,7 @@
  * - 拖拽排序（`DRAG_EDGE`、`hitGroupIndex`、`dragStart/DragOver/Leave/Drop`、`moveSort`）。
  *
  * React 差异：
- * - `$emit('update:modelValue')` → `props.onChange` / `props.onUpdateValue`；
+ * - `$emit('update:modelValue')` → `props.onUpdateValue`（模型）+ `props.onChange`（antd Form.Item 触发器）；
  * - `$emit('itemMounted')/('add')/('remove')` → `props.onItemMounted/onAdd/onRemove`；
  * - `$slots.button` → `props.renderButton`（可选），`$slots.default` → `props.children`；
  * - 子表单挂载用 `onUpdateApi`（FcForm 的 `update:api` 事件）而不是 `onReady`，与上游一致。
@@ -45,10 +45,12 @@ function hitGroupIndex(rects: any[], x: number, y: number): number | null {
 }
 
 function emitValue(props: any, value: any): void {
+  // 先写 form-create 模型（触发 change 链路），再通知 antd Form.Item 的触发器（store + 校验）
+  if (typeof props.onUpdateValue === 'function') {
+    props.onUpdateValue(value);
+  }
   if (typeof props.onChange === 'function') {
     props.onChange(value);
-  } else if (typeof props.onUpdateValue === 'function') {
-    props.onUpdateValue(value);
   }
 }
 

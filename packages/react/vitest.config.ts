@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * 单元测试与 jf-hetong 里的原始模块保持一致：`environment: 'node'` + `react-dom/server` SSR 冒烟。
- * 本包不引入 jsdom，组件用例只断言静态标记结构，不模拟浏览器布局。
+ * 单元测试与 jf-hetong 里的原始模块保持一致：默认 `environment: 'node'` + `react-dom/server` SSR 冒烟。
+ * 需要真实 DOM 交互的用例（`src/antd/*.interaction.test.tsx`）在文件头用 `// @vitest-environment jsdom`
+ * 单文件覆盖，并与使用工程共用 jsdom + @testing-library/react 依赖。
  */
 export default defineConfig({
     esbuild: {

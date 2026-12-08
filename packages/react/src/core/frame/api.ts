@@ -20,6 +20,20 @@ function copy<T>(value: T): T {
   return deepCopy(value);
 }
 
+/**
+ * 模型值变了以后通知 UI 适配层把视图同步过来。
+ *
+ * Vue 里组件的值由 props 驱动，改 `rule.value` 就会重渲染；React 的 antd 把值存在
+ * 自己的 Form store 里，必须显式回推（antd 适配器的 `fieldChange`）。
+ * 这里用鸭子类型调用，别的 UI 适配器不实现就是无操作。
+ */
+function syncView(h: HandlerLike, ctx: any): void {
+  const manager = h.$manager;
+  if (manager && typeof manager.fieldChange === 'function') {
+    manager.fieldChange(ctx, ctx.rule.value);
+  }
+}
+
 export interface HandlerLike {
   [key: string]: any;
 }
@@ -163,6 +177,7 @@ export default function Api(h: HandlerLike): any {
             const flag = hasProperty(formData, key);
             ctxs.forEach((ctx: any) => {
               ctx.rule.value = flag ? formData[key] : undefined;
+              syncView(h, ctx);
             });
             delete data[key];
           }
@@ -179,6 +194,7 @@ export default function Api(h: HandlerLike): any {
           if (!ctxs) return (h.appendData[key] = formData[key]);
           ctxs.forEach((ctx: any) => {
             ctx.rule.value = formData[key];
+            syncView(h, ctx);
           });
         });
       }, true);
@@ -460,6 +476,7 @@ export default function Api(h: HandlerLike): any {
         h.getCtxs(field).forEach((ctx: any) => {
           h.$render.clearCache(ctx);
           ctx.rule.value = copy(ctx.defaultValue);
+          syncView(h, ctx);
         });
       });
       nextTick(() => {

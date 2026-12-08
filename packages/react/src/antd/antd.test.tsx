@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import antdFormCreate from './index';
 import managerProto from './manager';
 import getConfig from './config';
+import { dayjs } from '../core/frame/util';
 import { createManager } from '../core/factory/manager';
 
 /**
@@ -85,12 +86,47 @@ describe('antd 适配层（R6a：manager / components / config / api）', () => 
   });
 
   // @cost ~20ms
-  it('onValuesChange 把 antd 值写回规则（api.setValue），并防止回环', () => {
+  it('collectInitialValues 对日期做字符串 → dayjs（与视图值一致）', () => {
     const { mgr, h } = makeManager();
-    h.ctxs = { c1: { input: true, field: 'a', rule: { value: 1 } } };
-    mgr.onValuesChange({ c1: 7 });
-    expect(h.api.setValue).toHaveBeenCalledWith('a', 7);
-    expect(mgr.syncingFromForm).toBe(false);
+    h.ctxs = {
+      c1: {
+        input: true,
+        componentKey: 'aDatePicker',
+        rule: { value: '2026-01-02' },
+        prop: { props: { valueFormat: 'YYYY-MM-DD' } },
+      },
+    };
+    const values = mgr.collectInitialValues();
+    expect(dayjs.isDayjs(values.c1)).toBe(true);
+    expect(values.c1.format('YYYY-MM-DD')).toBe('2026-01-02');
+  });
+
+  // @cost ~20ms
+  it('fieldChange 把模型值对账写回 antd store：同值跳过、异值 setFieldsValue', () => {
+    const { mgr, h } = makeManager();
+    const form = { getFieldValue: vi.fn(() => 'x'), setFieldsValue: vi.fn() };
+    mgr.form = () => form;
+    h.ctxs = {
+      c1: { id: 'c1', input: true, componentKey: 'aInput', rule: { value: 'x' }, prop: { props: {} } },
+    };
+
+    mgr.fieldChange(h.ctxs.c1, 'x');
+    expect(form.setFieldsValue).not.toHaveBeenCalled();
+
+    mgr.fieldChange(h.ctxs.c1, 'y');
+    expect(form.setFieldsValue).toHaveBeenCalledWith({ c1: 'y' });
+  });
+
+  // @cost ~20ms
+  it('fieldChange 只对 antd 组件对账（fc* 自定义组件的 store 形状与模型不同）', () => {
+    const { mgr, h } = makeManager();
+    const form = { getFieldValue: vi.fn(() => undefined), setFieldsValue: vi.fn() };
+    mgr.form = () => form;
+    h.ctxs = {
+      c1: { id: 'c1', input: true, componentKey: 'fcUpload', rule: { value: ['/a.png'] }, prop: { props: {} } },
+    };
+    mgr.fieldChange(h.ctxs.c1, ['/a.png']);
+    expect(form.setFieldsValue).not.toHaveBeenCalled();
   });
 
   // @cost ~20ms

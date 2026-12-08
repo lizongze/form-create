@@ -42,7 +42,7 @@ import {
 } from 'antd';
 import { createElement, forwardRef } from 'react';
 import { QuestionCircleOutlined } from '@ant-design/icons';
-import { dayjs } from '../core/frame/util';
+import { bindingOf, isDateKey, normalizeDateProps, toModelValue, toViewValue } from './bindings';
 import FcUpload from './components/Upload';
 import FcFrame from './components/Frame';
 import FcSubForm from './components/SubForm';
@@ -78,63 +78,24 @@ const FC_ONLY_PROPS = [
 /**
  * 给 antd 组件套一层 props 清洗与模型事件接线。
  *
- * 为什么需要接线：Vue 版用 `v-model:value`，antd-vue 会 emit `update:value`；
- * React 的 antd 只暴露 `onChange`。核心渲染层按上游语义传下来的是 `value` + `onUpdateValue`
- * （`modelField` 为 `checkedKeys` 时是 `onUpdateCheckedKeys`），这里翻译成 antd 的
- * `onChange` / `onCheck`，并保留规则里自定义的 `onChange` 一起调用。
+ * 为什么需要接线：Vue 版用 `v-model:value`，antd-vue 会 emit `update:value`，Vue 天然把父级
+ * 传下来的 `onUpdateValue` 当监听器调用；React 的 antd 只暴露 `onChange` / `onCheck`。
+ * 核心渲染层按上游语义传下来的是 `[modelField]` + `onUpdate<ModelField>`（`checkedKeys` 时是
+ * `onUpdateCheckedKeys`），这里按 `bindings.ts` 的登记翻译成对应的 antd 事件，并保留规则里
+ * 自定义的同名事件一起调用。
  *
  * 日期/时间额外做两件事：
  * - 去掉 antd React 不支持的 `valueFormat` / `range` / `type`（上游 antd-vue 专有）；
  * - 字符串 ↔ dayjs 转换（进出都以 `valueFormat` 为准，和 antd-vue 的 valueFormat 语义一致）。
+ *
+ * 注意：渲染层已经把字段套进了 antd `Form.Item`（`manager.makeWrap` 配好 valuePropName/trigger），
+ * 所以这里调到的 `onChange`/`onCheck` 首先是 Form 注入的触发器，其次才是组件的自定义事件；
+ * 先把模型写掉、再交给 Form 触发器也可以工作，但保持「触发器在前」与 antd 受控语义一致。
  */
-const DATE_COMPONENTS = new Set(['aDatePicker', 'aRangePicker', 'aTimePicker', 'aTimeRangePicker']);
-const DATE_PICKERS = ['date', 'month', 'week', 'quarter', 'year'];
-
-function isDayjsLike(value: any): boolean {
-  return !!value && typeof value === 'object' && typeof value.format === 'function' && typeof value.isValid === 'function';
-}
-
-function toDateValue(value: any, format?: string): any {
-  const convert = (item: any) => {
-    if (item == null || item === '') return undefined;
-    if (isDayjsLike(item)) return item;
-    const parsed = format ? dayjs(item, format) : dayjs(item);
-    return parsed.isValid() ? parsed : undefined;
-  };
-  return Array.isArray(value) ? value.map(convert) : convert(value);
-}
-
-function fromDateValue(value: any, format?: string): any {
-  const convert = (item: any) => {
-    if (item == null) return item;
-    if (isDayjsLike(item)) return format ? item.format(format) : item.toISOString();
-    return item;
-  };
-  return Array.isArray(value) ? value.map(convert) : convert(value);
-}
-
-/** antd 的 onChange 参数形态不统一：事件对象 / 直接值 / 数组，按组件类型取值 */
-function extractValue(key: string, first: any): any {
-  switch (key) {
-    case 'aInput':
-    case 'aInputPassword':
-    case 'aTextarea':
-    case 'aInputSearch':
-      return first && first.target ? first.target.value : first;
-    case 'aSwitch':
-      return typeof first === 'boolean' ? first : !!(first && first.target && first.target.checked);
-    case 'aRadioGroup':
-      return first && first.target ? first.target.value : first;
-    case 'aCheckboxGroup':
-      return Array.isArray(first) ? first : first && first.target ? first.target.value : first;
-    default:
-      return first;
-  }
-}
-
 export function antdCompat(Component: any, key?: string): any {
   const componentKey = key || '';
-  const isDate = DATE_COMPONENTS.has(componentKey);
+  const binding = bindingOf(componentKey);
+  const updateKey = 'onUpdate' + binding.valueField.charAt(0).toUpperCase() + binding.valueField.slice(1);
   const Wrapped = forwardRef((props: any, ref: any) => {
     const next: any = {};
     Object.keys(props || {}).forEach((k) => {
@@ -144,32 +105,19 @@ export function antdCompat(Component: any, key?: string): any {
     });
     if (props && props.class && !next.className) next.className = props.class;
 
-    let valueFormat: string | undefined;
-    if (isDate) {
-      valueFormat = next.valueFormat;
-      delete next.valueFormat;
-      delete next.range;
-      if (componentKey === 'aDatePicker' && next.picker == null && DATE_PICKERS.indexOf(next.type) > -1) {
-        next.picker = next.type;
-      }
-      delete next.type;
-      if (next.value !== undefined) next.value = toDateValue(next.value, valueFormat);
+    const valueFormat = isDateKey(componentKey) ? next.valueFormat : undefined;
+    // 模型值 → 组件值要在清理 vue-only props 之前做（toView 依赖 valueFormat）
+    if (next[binding.valueField] !== undefined) {
+      next[binding.valueField] = toViewValue(componentKey, next[binding.valueField], { valueFormat });
     }
+    normalizeDateProps(componentKey, next);
 
-    const userChange = next.onChange;
-    if (typeof props.onUpdateValue === 'function') {
-      next.onChange = (...args: any[]) => {
-        if (typeof userChange === 'function') userChange(...args);
-        props.onUpdateValue(isDate ? fromDateValue(args[0], valueFormat) : extractValue(componentKey, args[0]));
-      };
-    }
-
-    // Tree：modelField 为 checkedKeys，antd 的对应事件是 onCheck(checkedKeys, info)
-    const userCheck = next.onCheck;
-    if (typeof props.onUpdateCheckedKeys === 'function') {
-      next.onCheck = (...args: any[]) => {
-        if (typeof userCheck === 'function') userCheck(...args);
-        props.onUpdateCheckedKeys(args[0]);
+    const updater = props[updateKey];
+    if (typeof updater === 'function') {
+      const userEvent = next[binding.event];
+      next[binding.event] = (...args: any[]) => {
+        if (typeof userEvent === 'function') userEvent(...args);
+        updater(toModelValue(componentKey, binding.extract(args), { valueFormat }));
       };
     }
 

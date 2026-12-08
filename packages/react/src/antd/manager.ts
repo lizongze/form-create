@@ -5,10 +5,13 @@
  *
  * React/antd 6 适配（与上游的对应关系写在每个方法里）：
  * - `render()` 返回 `<AntdFormShell>`，由它创建 antd `Form` 实例并挂到 `vm.refs.fcForm`；
- * - `makeWrap()` 直接产出 antd `Form.Item`（`name=ctx.id`），校验由 antd Form 承接；
- * - `validate/validateField/clearValidateState` 走 `form.validateFields()` / `form.setFields()`；
- * - 值同步是双向的：antd `onValuesChange` → `onValuesChange()` → `api.setValue`；
- *   外部（`fapi.setValue`）→ `fieldChange()` → `form.setFieldsValue`（用 `syncingFromForm` 防回环）；
+ * - `makeWrap()` 直接产出 antd `Form.Item`（`name=ctx.id`），并按 `bindings.ts` 配好
+ *   `valuePropName` / `trigger`（tree 是 `checkedKeys`/`onCheck`、switch 是 `checked`、
+ *   transfer 是 `targetKeys`），校验由 antd Form 承接；
+ * - 值只有两条通道、方向单一：组件事件 → `antdCompat` → `handle.setValue`（写模型并触发
+ *   form-create 的 change 链路）；模型 → 视图靠 `fieldChange()` 对账写回 antd store
+ *   （`setValue` / `coverValue` / `resetFields` 以及组件事件都会走它）；
+ * - 不再用 antd `onValuesChange` 回写模型：那会与组件事件通道双写，且绕过 change 链路。
  * - `beforeRender()` 不再设置 `model`（antd Form 自己管理值），只拼 class。
  */
 import { Button, Col, Form, Popover, Row, Tooltip } from 'antd';
@@ -16,8 +19,14 @@ import { QuestionCircleOutlined } from '@ant-design/icons';
 import { createElement } from 'react';
 
 import { extend, hasProperty, is, mergeProps } from '../utils';
+import { bindingOf, sameView, toViewValue } from './bindings';
 import getConfig from './config';
 import { AntdFormShell } from './components/AntdFormShell';
+
+/** 只有 antd 组件由适配层负责 store 对账；fc* 自定义组件的 store 形状与模型值不同，交给组件自己同步 */
+function isAntdComponent(key: string | undefined): boolean {
+  return /^a[A-Z]/.test(String(key || ''));
+}
 
 function isTooltip(info: any) {
   return info.type === 'tooltip';
@@ -138,36 +147,30 @@ const manager: Record<string, any> = {
     Object.keys(this.$handle.ctxs || {}).forEach((id) => {
       const ctx = this.$handle.ctxs[id];
       if (ctx && ctx.input) {
-        values[id] = ctx.rule.value;
+        // 日期等组件要先把模型值转成视图值（字符串 → dayjs），与 fieldChange 用同一套转换
+        values[id] = toViewValue(ctx.componentKey, ctx.rule.value, ctx.prop && ctx.prop.props);
       }
     });
     return values;
   },
-  /** antd Form 值变化 → 写回 form-create 的规则值（条件/联动依赖 rule.value） */
-  onValuesChange(changed: Record<string, any>) {
-    this.syncingFromForm = true;
-    try {
-      Object.keys(changed || {}).forEach((id) => {
-        const ctx = this.$handle.ctxs[id];
-        if (ctx && ctx.input) {
-          this.$handle.api.setValue(ctx.field, changed[id]);
-        }
-      });
-    } finally {
-      this.syncingFromForm = false;
-    }
-  },
-  /** form-create 值变化（fapi.setValue 等）→ 同步到 antd Form */
+  /** 模型值 → antd Form store：模型侧写入（setValue/coverValue/resetFields）与组件事件都靠它对齐 */
   fieldChange(ctx: any, value: any) {
-    if (this.syncingFromForm) return;
     const form = this.form();
     if (!form || !ctx || !ctx.input) return;
+    if (!isAntdComponent(ctx.componentKey)) return;
+    const view = toViewValue(ctx.componentKey, value, ctx.prop && ctx.prop.props);
+    let current: any;
     try {
-      if (form.getFieldValue(ctx.id) !== value) {
-        form.setFieldsValue({ [ctx.id]: value });
-      }
+      current = form.getFieldValue(ctx.id);
     } catch (e) {
       // 字段尚未注册时 getFieldValue 会告警，忽略即可
+      return;
+    }
+    if (sameView(current, view)) return;
+    try {
+      form.setFieldsValue({ [ctx.id]: view });
+    } catch (e) {
+      // 表单已卸载时忽略
     }
   },
   render(children: any) {
@@ -191,12 +194,14 @@ const manager: Record<string, any> = {
     const wrapProps = tidyRule(rule.wrap || {}) as any;
     delete wrapProps.show;
     delete wrapProps.title;
+    const binding = ctx.input ? bindingOf(ctx.componentKey) : undefined;
     const item = hiddenWrap
       ? children
       : createElement(
           Form.Item,
           {
             ...wrapProps,
+            ...(binding ? { valuePropName: binding.valueField, trigger: binding.event } : {}),
             ...(rule.formItemProps || {}),
             name: ctx.id,
             rules: ctx.injectValidate(),

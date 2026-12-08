@@ -27,11 +27,12 @@ packages/react/
 │   ├── designer/           # ← form-create-designer/packages/ant-design-vue
 │   └── runtime/            # conf + fields → 运行时表单（本项目补充的通用入口）
 ├── examples/               # 开发示例（运行时 + 设计器两页）
+├── docs/值通道对照表.md     # Vue v-model → React 值通道的对照表 / 准入清单 / 用例矩阵
 ├── tsconfig.json           # 类型检查（noEmit）
 ├── tsconfig.build.json     # 声明文件产出
 ├── vite.build.config.mts   # 库构建（ESM + CJS，CSS 内联）
 ├── vite.dev.config.mts     # dev 服务（root=examples，直连 src 热更）
-└── vitest.config.ts        # 单测（node 环境 / SSR 冒烟）
+└── vitest.config.ts        # 单测（默认 node + SSR 冒烟；交互用例单文件覆盖 jsdom）
 ```
 
 ## 使用
@@ -53,6 +54,21 @@ const FcForm = formCreate.$form();
 const ref = useRef<FcDesignerRef>(null);
 <FcDesigner ref={ref} height="90vh" />;
 ```
+
+## 值通道（React 适配的关键差异）
+
+Vue 版 form-create 靠 `props: {[modelField]: value}` + `on: {['update:'+modelField]: cb}` 与组件库的
+`emit('update:xxx')` 对接；React 的 antd 没有这个约定，所以适配层要显式翻译：
+
+- 组件事件（`onChange` / `onCheck`）→ `antdCompat`（按 `src/antd/bindings.ts` 登记取值/转换）
+  → `onUpdate<ModelField>` → `handle.setValue`：写模型并触发 form-create 的 change 链路；
+- 模型写入（`fapi.setValue` / `coverValue` / `resetFields`）→ `syncView` → `manager.fieldChange`
+  → `form.setFieldsValue`：把值回流到 antd Form store（同值跳过）；
+- `Form.Item` 的 `valuePropName` / `trigger` 按同一张表配置（tree=`checkedKeys`/`onCheck`、
+  switch=`checked`、transfer=`targetKeys`），日期在绑定层做 `valueFormat` ↔ dayjs 双向转换；
+- 不再使用 antd `onValuesChange` 回写模型（会与组件事件通道双写并绕过 change 链路）。
+
+细节、准入清单与回归矩阵见 [`docs/值通道对照表.md`](./docs/值通道对照表.md)。
 
 ## 文件映射（R1）
 

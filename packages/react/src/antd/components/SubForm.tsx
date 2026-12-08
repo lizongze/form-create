@@ -8,17 +8,19 @@
  * - `cacheValue` 用 JSON 字符串比较，避免自己写回自己触发的循环。
  *
  * React 差异：上游 `emits(['update:modelValue','change','itemMounted'])` →
- * 优先 `props.onChange`（antd Form.Item 注入）否则 `props.onUpdateValue`；`itemMounted` 走 `props.onItemMounted`。
+ * `props.onUpdateValue`（模型）+ `props.onChange`（antd Form.Item 触发器）；`itemMounted` 走 `props.onItemMounted`。
  */
 import { useEffect, useMemo, useRef } from 'react';
 
 import { toArray } from '../../utils';
 
 function emitValue(props: any, value: any): void {
+  // 先写 form-create 模型（触发 change 链路），再通知 antd Form.Item 的触发器（store + 校验）
+  if (typeof props.onUpdateValue === 'function') {
+    props.onUpdateValue(value);
+  }
   if (typeof props.onChange === 'function') {
     props.onChange(value);
-  } else if (typeof props.onUpdateValue === 'function') {
-    props.onUpdateValue(value);
   }
 }
 

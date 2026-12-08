@@ -4,7 +4,8 @@
  * 职责：
  * - 用 `Form.useForm()` 创建 antd 表单实例，并写入 `vm.refs[manager.ref]`（`fapi.formEl()` 依赖它）；
  * - 首次挂载时把已有规则值灌进 `initialValues`（键是 `ctx.id`，与 `Form.Item` 的 `name` 对齐）；
- * - 把 antd 的 `onValuesChange` 转给 manager，保持 `rule.value` 与条件/联动逻辑同步。
+ * - 只负责「表单壳 + 校验」：值回写模型走组件事件通道（antdCompat → handle.setValue），
+ *   模型回写 store 走 `manager.fieldChange`；这里刻意不挂 `onValuesChange`，避免双写。
  */
 import { Form } from 'antd';
 import { useEffect, useMemo } from 'react';
@@ -47,12 +48,7 @@ export function AntdFormShell(props: AntdFormShellProps) {
   const children: ReactNode = slots && slots.default ? slots.default() : undefined;
 
   return (
-    <Form
-      {...formProps}
-      form={form}
-      initialValues={initialValues}
-      onValuesChange={(changed: Record<string, any>) => manager.onValuesChange(changed)}
-    >
+    <Form {...formProps} form={form} initialValues={initialValues}>
       {children}
     </Form>
   );

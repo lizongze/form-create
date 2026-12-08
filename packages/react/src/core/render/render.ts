@@ -406,6 +406,8 @@ export default function useRender(Render: any): void {
       ctx.parser.mergeProp(ctx);
       const handlers = this.ensureCtxHandlers(ctx);
       const aliasName = this.vNode.aliasMap[ctx.type] || ctx.type || ctx.originType;
+      // 组件键与模型字段留给 UI 适配层（antd 的值 prop / 事件按组件登记，见 antd/bindings.ts）
+      ctx.componentKey = aliasName;
       const isAntd = /^a[A-Z]/.test(String(aliasName || '')) || /^a[A-Z]/.test(String(ctx.type || ''));
       const props: any[] = [
         {
@@ -420,6 +422,7 @@ export default function useRender(Render: any): void {
           ctx.prop.props.disabled = true;
         }
         const field = this.getModelField(ctx);
+        ctx.modelField = field;
         const model = {
           callback: handlers.modelCallback,
           modelField: field,

@@ -9,8 +9,9 @@
  * - 弹窗底部按钮 `okBtn/closeBtn/footer` 与文案兜底；
  * - `fc:closeModal:<name|field>` 总线事件在挂载时注册、卸载时注销。
  *
- * React 差异：`this.$emit('update:modelValue', v)` → 优先 `props.onChange(v)`（antd Form.Item 注入），
- * 否则 `props.onUpdateValue(v)`（form-create 模型通道）。
+ * React 差异：`this.$emit('update:modelValue', v)` 在 Vue 里同时通知父级监听器；React 没有 emit，
+ * 这里两条通道都走：先 `props.onUpdateValue(v)`（form-create 模型，触发 change 链路），
+ * 再 `props.onChange(v)`（antd Form.Item 注入的触发器，维护 store 与校验状态）。
  */
 import { Button, Input, Modal } from 'antd';
 import {
@@ -40,10 +41,12 @@ function iconOf(name: any): any {
 }
 
 function emitValue(props: any, value: any): void {
+  // 先写 form-create 模型（触发 change 链路），再通知 antd Form.Item 的触发器（store + 校验）
+  if (typeof props.onUpdateValue === 'function') {
+    props.onUpdateValue(value);
+  }
   if (typeof props.onChange === 'function') {
     props.onChange(value);
-  } else if (typeof props.onUpdateValue === 'function') {
-    props.onUpdateValue(value);
   }
 }
 
