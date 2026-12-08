@@ -17,6 +17,7 @@ export * from './core';
 
 export { default as antdFormCreate } from './antd';
 export { install as antdInstall } from './antd';
+export { getAntdRootConfig, setAntdRootConfig } from './antd';
 export {
   decodeConf,
   decodeFields,

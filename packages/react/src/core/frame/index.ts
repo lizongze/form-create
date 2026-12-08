@@ -64,6 +64,9 @@ export default function FormCreateFactory(config: any): any {
   const maker = makerFactory();
   let globalConfig: any = { global: {} };
   const isMobile = config.isMobile === true;
+  // `create()` 用独立 React root 挂载，拿不到应用根节点上的 Provider 上下文；
+  // UI 适配层可注册一个包装器（antd 用它套 ConfigProvider 的 locale/theme）。
+  const wrapRoot = typeof config.rootWrapper === 'function' ? config.rootWrapper : null;
   const loadData = reactive({ $mobile: isMobile });
   const CreateNode = CreateNodeFactory();
   const formulas: Record<string, any> = {};
@@ -162,18 +165,17 @@ export default function FormCreateFactory(config: any): any {
     host.appendChild(div);
     const root = createRoot(div);
     let fapi: any;
+    const node = createElement(FcComponent, {
+      rule: rules,
+      option: formOption,
+      ...(extraProps || {}),
+      onReady: (api: any) => {
+        fapi = api;
+        if (extraProps && typeof extraProps.onReady === 'function') extraProps.onReady(api);
+      },
+    });
     flushSync(() => {
-      root.render(
-        createElement(FcComponent, {
-          rule: rules,
-          option: formOption,
-          ...(extraProps || {}),
-          onReady: (api: any) => {
-            fapi = api;
-            if (extraProps && typeof extraProps.onReady === 'function') extraProps.onReady(api);
-          },
-        }),
-      );
+      root.render(wrapRoot ? wrapRoot(node) : node);
     });
     // 便于调用方（设计器面板等）在卸载时销毁 React root
     if (fapi) fapi.__unmount = () => root.unmount();
