@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dragItemId, isBtnVisible, moveItem, normalizeHandleBtn, resolveDropIndex } from './util';
+import { dragItemId, isBtnVisible, moveItem, normalizeHandleBtn, resolveActiveRule, resolveDropIndex } from './util';
 
 describe('designer/drag util（D6a 纯逻辑）', () => {
   // @cost ~1ms
@@ -51,5 +51,31 @@ describe('designer/drag util（D6a 纯逻辑）', () => {
     const container: any = { data: { current: { kind: 'container', length: 5 } } };
     expect(resolveDropIndex(container, 10, 0)).toBe(5);
     expect(resolveDropIndex(null, 10, 3)).toBe(-1);
+  });
+});
+
+describe('designer/drag util：resolveActiveRule（激活时选哪条规则）', () => {
+  // @cost ~1ms
+  it('普通 canvas 规则：DragTool 壳 → children[0]', () => {
+    const inner = { type: 'input', _menu: {} };
+    expect(resolveActiveRule({ type: 'DragTool', children: [inner] })).toBe(inner);
+  });
+
+  // @cost ~1ms
+  it('多层 DragTool 壳逐层剥开（容器 inside 变体）', () => {
+    const inner = { type: 'fcRow', _menu: {} };
+    expect(resolveActiveRule({ type: 'DragTool', children: [{ type: 'DragTool', children: [inner] }] })).toBe(inner);
+  });
+
+  // @cost ~1ms
+  it('业务规则本身（TableView 自绘 DragTool）：保持原样，不误取子规则', () => {
+    const table = { type: 'fcTable', _menu: {}, children: [{ type: 'DragTool', children: [{ type: 'text' }] }] };
+    expect(resolveActiveRule(table)).toBe(table);
+  });
+
+  // @cost ~1ms
+  it('空/无 children 的壳原样返回，交给调用方判断 _menu', () => {
+    expect(resolveActiveRule({ type: 'DragTool', children: [] })).toEqual({ type: 'DragTool', children: [] });
+    expect(resolveActiveRule(undefined)).toBeUndefined();
   });
 });

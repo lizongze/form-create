@@ -50,7 +50,7 @@ export function TypeSelect(props: TypeSelectProps) {
       });
     } else {
       menuList.forEach((item: any) => {
-        if (item.name === activeRule._menu.menu) {
+        if (activeRule._menu && item.name === activeRule._menu.menu) {
           (item.list || []).forEach((menu: any) => {
             if (menu.name !== name) {
               menus.push(menu);

@@ -115,6 +115,7 @@ export function RightPanel(props: RightPanelProps) {
               <TypeSelect disabled={state.activePermission.switchType === false} />
               {state.activePermission.name !== false &&
               state.activeRule &&
+              state.activeRule._menu &&
               state.activeRule._menu.aide !== true &&
               config('showComponentName') !== false ? (
                 <>

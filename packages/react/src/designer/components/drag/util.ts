@@ -70,3 +70,28 @@ export function resolveDropIndex(over: any, pointerY: number | null, activeIndex
   return activeIndex;
 }
 
+
+/**
+ * 解析「点这条 DragTool 应该选中哪个规则」。
+ *
+ * canvas 上每条规则都被 makeRule 包成 	ype: 'DragTool' 的壳（里面有 children[0] = 真规则）；
+ * 但 TableView 之类自绘容器会直接渲染 DragTool，壳的 rule 本身就是业务规则（如 fcTable），
+ * children[0] 反而是子规则或另一个 DragTool 壳。直接取 children[0] 会拿到没有 _menu 的包装规则，
+ * 把它写进 activeRule 后右侧面板读 _menu.* 就崩（表格布局双击后点另一格即复现）。
+ *
+ * 这里只剥 DragTool 壳，不猜测业务子级；调用方再判断 _menu 是否存在。
+ */
+export function resolveActiveRule(rule: any): any {
+  let current = rule;
+  let guard = 0;
+  while (
+    current &&
+    current.type === 'DragTool' &&
+    Array.isArray(current.children) &&
+    current.children.length === 1 &&
+    guard++ < 10
+  ) {
+    current = current.children[0];
+  }
+  return current;
+}

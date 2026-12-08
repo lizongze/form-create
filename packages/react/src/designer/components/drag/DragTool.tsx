@@ -18,7 +18,7 @@ import type { ReactNode } from 'react';
 
 import { useDesigner, useDesignerT } from '../../designerState';
 import { useDragItem } from './DragBox';
-import { isBtnVisible, normalizeHandleBtn } from './util';
+import { isBtnVisible, normalizeHandleBtn, resolveActiveRule } from './util';
 
 export interface DragToolContextValue {
   hasChildren?: boolean;
@@ -76,11 +76,17 @@ export const DragTool = forwardRef<HTMLDivElement, DragToolProps>(function DragT
     if (fcx.active === id) return;
     fcx.setActive(id);
     const wrapperRule = props.formCreateInject && props.formCreateInject.rule;
-    const innerRule = wrapperRule && wrapperRule.children && wrapperRule.children[0];
-    if (designer.toolActive) {
-      designer.toolActive(innerRule || wrapperRule);
-    } else if (props.onActive) {
+    // 激活交给规则自己的 on.active：canvas 规则由 makeRule 注入处理器（inside 变体选父规则、
+    // 普通变体选 children[0]），TableView 这类自绘容器用它做单元格选中。
+    // 直接替它调 toolActive 会取错规则 —— children[0] 可能是 DragTool/DragBox 包装规则（没有 _menu），
+    // 非法值写进 activeRule 后右侧面板读 `_menu.*` 崩溃（「表格布局」双击后点另一格可复现）。
+    if (typeof props.onActive === 'function') {
       props.onActive({ self: wrapperRule });
+      return;
+    }
+    const target = resolveActiveRule(wrapperRule);
+    if (target && target._menu && designer.toolActive) {
+      designer.toolActive(target);
     }
   };
 
