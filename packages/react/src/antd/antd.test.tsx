@@ -118,15 +118,21 @@ describe('antd 适配层（R6a：manager / components / config / api）', () => 
   });
 
   // @cost ~20ms
-  it('fieldChange 只对 antd 组件对账（fc* 自定义组件的 store 形状与模型不同）', () => {
+  it('fieldChange 只跳过 store 形状不同的 fc*（面板自定义组件仍要对账）', () => {
     const { mgr, h } = makeManager();
     const form = { getFieldValue: vi.fn(() => undefined), setFieldsValue: vi.fn() };
     mgr.form = () => form;
     h.ctxs = {
       c1: { id: 'c1', input: true, componentKey: 'fcUpload', rule: { value: ['/a.png'] }, prop: { props: {} } },
+      c2: { id: 'c2', input: true, componentKey: 'LanguageInput', rule: { value: '旧标题' }, prop: { props: {} } },
     };
+
     mgr.fieldChange(h.ctxs.c1, ['/a.png']);
-    expect(form.setFieldsValue).not.toHaveBeenCalled();
+    expect(form.setFieldsValue).not.toHaveBeenCalledWith({ c1: ['/a.png'] });
+
+    // 设计器面板里的 LanguageInput 是自定义组件：模型写完后必须回推 store，否则输入框回退成旧值
+    mgr.fieldChange(h.ctxs.c2, '新标题');
+    expect(form.setFieldsValue).toHaveBeenCalledWith({ c2: '新标题' });
   });
 
   // @cost ~20ms

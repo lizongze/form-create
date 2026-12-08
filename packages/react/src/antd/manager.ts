@@ -23,9 +23,15 @@ import { bindingOf, sameView, toViewValue } from './bindings';
 import getConfig from './config';
 import { AntdFormShell } from './components/AntdFormShell';
 
-/** 只有 antd 组件由适配层负责 store 对账；fc* 自定义组件的 store 形状与模型值不同，交给组件自己同步 */
-function isAntdComponent(key: string | undefined): boolean {
-  return /^a[A-Z]/.test(String(key || ''));
+/**
+ * 这些自定义组件的 store 形状与模型值不同（upload 的 fileList / frame 的弹窗结果 / group、subForm 的子表单），
+ * 由组件自己的 onChange 维护 store，适配层不再回推，避免两种形状互相覆盖。
+ */
+const SKIP_STORE_SYNC = new Set(['fcUpload', 'fcFrame', 'fcGroup', 'fcSubForm']);
+
+/** 是否需要把模型值回推到 antd Form store（面板里的 LanguageInput / SizeInput 等自定义组件也走这里） */
+function canSyncStore(key: string | undefined): boolean {
+  return !SKIP_STORE_SYNC.has(String(key || ''));
 }
 
 function isTooltip(info: any) {
@@ -157,7 +163,7 @@ const manager: Record<string, any> = {
   fieldChange(ctx: any, value: any) {
     const form = this.form();
     if (!form || !ctx || !ctx.input) return;
-    if (!isAntdComponent(ctx.componentKey)) return;
+    if (!canSyncStore(ctx.componentKey)) return;
     const view = toViewValue(ctx.componentKey, value, ctx.prop && ctx.prop.props);
     let current: any;
     try {
