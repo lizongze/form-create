@@ -67,11 +67,17 @@ export function fieldValue(props: any, def?: any): any {
   return def;
 }
 
-/** 写字段值：优先 antd 的 `onChange`，其次 form-create 的 `onUpdateValue` */
+/**
+ * 写字段值：优先 form-create 的 `onUpdateValue`（模型通道），其次 antd 的 `onChange`。
+ *
+ * 顺序不能反：面板里的自定义物料（LanguageInput/SizeInput/Struct…）被 Form.Item 触发过一次
+ * `onChange` 后，props 上一定有 Form 注入的 `onChange`；先走它只会写 antd Form 的 store，
+ * 核心拿不到值 → handle.setValue / change 事件都不发生，面板改动就丢了（字段名称等输入框）。
+ */
 export function emitFieldValue(props: any, value: any): void {
-  if (props && typeof props.onChange === 'function') {
-    props.onChange(value);
-  } else if (props && typeof props.onUpdateValue === 'function') {
+  if (props && typeof props.onUpdateValue === 'function') {
     props.onUpdateValue(value);
+  } else if (props && typeof props.onChange === 'function') {
+    props.onChange(value);
   }
 }

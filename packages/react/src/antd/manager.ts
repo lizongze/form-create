@@ -224,9 +224,7 @@ const manager: Record<string, any> = {
     const infoProp = { ...(rule.info || {}) };
     if (this.options.form.title === false) return undefined;
     if ((!titleProp.title && !titleProp.native) || isFalse(titleProp.show)) return undefined;
-    const children: any[] = [
-      ctx.refRule?.__$title?.value ?? titleProp.title,
-    ];
+    const children: any[] = [this.titleText(ctx, titleProp.title)];
 
     if (!isFalse(infoProp.show) && (infoProp.info || infoProp.native) && !isFalse(infoProp.icon)) {
       const infoValue = ctx.refRule?.__$info?.value;
@@ -255,6 +253,26 @@ const manager: Record<string, any> = {
       },
       ...children,
     );
+  },
+  /**
+   * 标签文案：优先按 `ctx.rule` 现算。
+   *
+   * `__$title` 是 MobX computed，而规则对象不是 observable，computed 不会失效 —— 设计器里改
+   * 「字段名称」后规则已更新、标签却一直显示旧值。这里直接读实时规则，并按需翻译
+   * `{{$t.key}}`，语义与 `__$title` 保持一致。
+   */
+  titleText(ctx: any, fallback?: any) {
+    const rule = ctx && ctx.rule;
+    const raw = rule ? (typeof rule.title === 'object' ? rule.title && rule.title.title : rule.title) : undefined;
+    let text = raw == null ? fallback : raw;
+    if (typeof text === 'string') {
+      const match = text.match(/^\{\{\s*\$t\.(.+)\s*\}\}$/);
+      if (match) {
+        const api = this.$handle && this.$handle.api;
+        text = api && typeof api.t === 'function' ? api.t(match[1]) : text;
+      }
+    }
+    return text;
   },
   makeCol(rule: any, uni: string, children: any[]) {
     const col = { ...(rule.col || {}) };

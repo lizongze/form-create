@@ -1383,6 +1383,20 @@ rule._fc_drag_tag = config.name;
           else source[f] = value;
         });
         pruneEmptyWrap(state.activeRule);
+      } else if (field === 'title' || field === 'info') {
+        // title/info 在规则里是 {title, show, native} 对象（画布标签/提示由它渲染）。
+        // 面板里的文案输入给的是字符串，直接覆盖会把对象冲成字符串，ctx.prop 就再也拿不到标签。
+        const current = state.activeRule[field];
+        if (current && typeof current === 'object' && !Array.isArray(current)) {
+          const next = { ...current };
+          if (isNull(value)) delete next.title;
+          else next.title = value;
+          state.activeRule[field] = next;
+        } else if (isNull(value)) {
+          delete state.activeRule[field];
+        } else {
+          state.activeRule[field] = value;
+        }
       } else if (key) {
         if (!state.activeRule[key]) state.activeRule[key] = {};
         if (isNull(value)) delete state.activeRule[key][field];
