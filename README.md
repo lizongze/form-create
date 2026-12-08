@@ -22,16 +22,16 @@
   <a href="https://github.com/xaboy/form-create" target="_blank"><img src="https://atomgit.com/xaboy/form-create/star/badge.svg" alt="dt" /></a>
 </p>
 
-**FormCreate 是一个可以通过 JSON 生成具有动态渲染、数据收集、验证和提交功能的低代码表单生成组件。支持8个UI框架，适配移动端，并且支持生成任何 Vue 组件。内置20+种常用表单组件和自定义组件，再复杂的表单都可以轻松搞定。**
+**FormCreate 是一个可以通过 JSON 生成具有动态渲染、数据收集、验证和提交功能的低代码表单生成组件。官方支持8个UI框架，适配移动端，并且支持生成任何 Vue 组件；本仓库在此基础上提供 React 18 + antd 6 移植版。内置20+种常用表单组件和自定义组件，再复杂的表单都可以轻松搞定。**
 
-> **React + antd 移植版**：本仓库的 `react` 分支在官方 `next` 源码基础上新增了 `packages/react`（包名 `@form-create/react`），把运行时与设计器移植到 React 18 + antd 6，不依赖 Vue。详见 [packages/react/README.md](packages/react/README.md)。
+> **React + antd 支持**：本仓库的 `react` 分支新增 `packages/react` 包（包名 `@form-create/react`），把运行时与可视化设计器完整移植到 React 18 + antd 6，不依赖 Vue。详见 [packages/react/README.md](packages/react/README.md)。
 
 [![FcDesigner](https://static.form-create.com/file/img/banner-m2.jpg?20260306)](https://pro.form-create.com/view)
 
 ## 特点
 - 使用JSON数据生成表单
 - 支持扩展，生成任何Vue组件和HTML标签
-- 支持8个UI框架
+- 支持8个UI框架，`react` 分支额外提供 React 18 + antd 6 移植版
 - 支持组件之间联动
 - 提供丰富的表单操作API
 - 支持子表单和分组
@@ -41,7 +41,7 @@
 
 ## 支持的UI框架
 
-[![FcDesigner](https://static.form-create.com/file/img/products.jpg)](https://form-create.com/)
+[![FcDesigner](./imgs/FormCreateReact.jpg)](https://form-create.com/)
 
 
 > 如果对您有帮助，您可以点右上角 "Star" 支持一下 谢谢！本项目还在不断开发完善中,如有任何建议或问题[请在这里提出](https://github.com/xaboy/form-create/issues/new)
@@ -91,6 +91,7 @@
 | @form-create/iview [![version](https://img.shields.io/npm/v/@form-create/iview.svg)](https://www.npmjs.com/package/@form-create/iview)                                                                                                                                                                | [iview 版本](http://form-create.com/v2/iview/)                  |
 | @form-create/view-design [![version](https://img.shields.io/npm/v/@form-create/view-design.svg)](https://www.npmjs.com/package/@form-create/view-design)                                                                                                                                              | [view-design 版本](http://form-create.com/v2/iview/)            |
 | @form-create/vant [![version](https://img.shields.io/npm/v/@form-create/vant.svg)](https://www.npmjs.com/package/@form-create/vant)                                                                                                                                                                   | [vant 版本(移动端)](http://form-create.com/v3/vant/)               |
+| @form-create/react                                                                                                                                                                                                                                                                                    | [React 18 + antd 6 移植版（`react` 分支，本仓库新增）](./packages/react/README.md) |
 | @form-create/designer [![version](https://img.shields.io/npm/v/@form-create/designer.svg)](https://www.npmjs.com/package/@form-create/designer)                                                                                                                                                       | [可视化表单设计器](http://form-create.com/v3/designer)                |
 | @form-create/vant-designer [![version](https://img.shields.io/npm/v/@form-create/vant-designer.svg)](https://www.npmjs.com/package/@form-create/designer)                                                                                                                                             | [移动端表单设计器](http://form-create.com/v3/mobile)                  |
 
@@ -98,7 +99,8 @@
 
 - **latest:** Vue2.0版本分支
 - **super:** Vue2.7版本分支(该版本功能和next分支功能一致)
-- **next:** Vue3.0版本分支
+- **next:** Vue3.0版本分支（官方）
+- **react:** React 18 + antd 6 移植版分支（本仓库新增，含 `packages/react`）
 
 例如: 
 
@@ -118,6 +120,19 @@ npm install @form-create/vant@super
 
 ```sh
 npm install @form-create/element-ui@next
+```
+
+使用 React 18 + antd 6 移植版（`react` 分支，切换分支后从源码引用）
+
+```sh
+git switch react
+pnpm install
+pnpm --filter @form-create/react run dev   # 开发示例 http://localhost:8090
+pnpm --filter @form-create/react run build  # 构建 dist（ESM + CJS + d.ts）
+```
+
+```tsx
+import { antdFormCreate, FcDesigner, FormRuntime } from '@form-create/react';
 ```
 
 ## 示例
