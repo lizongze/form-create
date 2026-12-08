@@ -151,7 +151,7 @@ describe('designer/state（D5a：配置/菜单/物料/规则进出）', () => {
     d.setRule([{ type: 'input', field: 'a', title: 'A', props: {} }]);
     const rule = d.state.dragForm.rule[0].children[0].children[0];
     d.state.activeRule = rule;
-    const fapi: any = {};
+    const fapi: any = { __activeRuleId: rule._fc_id };
     fapi[rule._fc_id] = rule;
     d.handleChange('', 'formCreateTitle', '新标题', null, fapi);
     expect(rule.title).toBe('新标题');
@@ -161,6 +161,30 @@ describe('designer/state（D5a：配置/菜单/物料/规则进出）', () => {
     expect(rule.props.allowClear).toBe(true);
     d.handleChange('props', 'placeholder', null, null, fapi);
     expect(rule.props.placeholder).toBeUndefined();
+  });
+
+  // @cost ~5ms
+  it('面板切换：旧面板实例的 change/remove-field 不能改到新规则（__activeRuleId 不符即忽略）', () => {
+    const d = createDesignerState({}, { t });
+    const rule: any = { type: 'col', props: { span: 12 }, _fc_id: 'id_col', _menu: { name: 'col' } };
+    d.state.activeRule = rule;
+    // 旧面板 api：toolActive 可能把新规则 id 写进来，但它的 __activeRuleId 仍是上一条规则
+    const stale: any = { __activeRuleId: 'id_old' };
+    stale[rule._fc_id] = rule;
+
+    d.handleChange('props', 'offset', 6, null, stale);
+    expect(rule.props.offset).toBeUndefined();
+
+    d.propRemoveField('span', null, stale);
+    expect(rule.props.span).toBe(12);
+
+    // 当前面板实例则正常生效
+    const current: any = { __activeRuleId: rule._fc_id };
+    current[rule._fc_id] = rule;
+    d.handleChange('props', 'offset', 6, null, current);
+    expect(rule.props.offset).toBe(6);
+    d.propRemoveField('span', null, current);
+    expect(rule.props.span).toBeUndefined();
   });
 
   // @cost ~5ms

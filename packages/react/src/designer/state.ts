@@ -1364,6 +1364,11 @@ rule._fc_drag_tag = config.name;
     if (!state.activeRule || !fapi || fapi[state.activeRule._fc_id] !== state.activeRule) {
       return;
     }
+    // 面板切换时旧表单卸载，核心 rmCtx 仍会 emit change/remove-field；只接受当前规则的面板实例，
+    // 否则会把上一个规则的面板字段写到新规则上（栅格布局点第二个格子变窄即此原因）。
+    if (fapi.__activeRuleId !== undefined && fapi.__activeRuleId !== state.activeRule._fc_id) {
+      return;
+    }
     unWatchActiveRule();
     const org = field;
     if (field.indexOf('__') !== 0) {
@@ -1397,12 +1402,17 @@ rule._fc_drag_tag = config.name;
         console.error(e);
       }
     }
+    // 规则对象是普通对象（不是 MobX 可观察），改完要让画布重渲染一次；
+    // 与 propRemoveField 同一处理，否则面板里拖 slider 规则已变、画布纹丝不动。
+    refreshCanvas();
     updateRuleFormData();
     addOperationRecordThrottle(getJson());
   };
 
   const propRemoveField = (field: string, _old: any, fapi: any) => {
     if (!state.activeRule || !fapi || fapi[state.activeRule._fc_id] !== state.activeRule) return;
+    // 同上：卸载旧面板时的 remove-field 不能作用到新规则上
+    if (fapi.__activeRuleId !== undefined && fapi.__activeRuleId !== state.activeRule._fc_id) return;
     unWatchActiveRule();
     const org = field;
     if (state.dragForm.api && state.dragForm.api.sync) state.dragForm.api.sync(state.activeRule);
@@ -1621,17 +1631,23 @@ rule._fc_drag_tag = config.name;
     if (configRef.beforeRemoveRule && false === configRef.beforeRemoveRule({ rule })) return false;
     return undefined;
   };
+  // 结构性变更（增/删/复制/排序）改的是普通对象数组，画布不会自己重渲染；
+  // 统一在这四个收尾钩子里刷新一次，否则「点了复制没反应，拖一个组件进去才冒出来」。
   const handleAddAfter = (_ctx?: any) => {
     addOperationRecord();
+    refreshCanvas();
   };
   const handleRemoveAfter = (_ctx?: any) => {
     addOperationRecord();
+    refreshCanvas();
   };
   const handleCopyAfter = (_ctx?: any) => {
     addOperationRecord();
+    refreshCanvas();
   };
   const handleSortAfter = (_ctx?: any) => {
     addOperationRecord();
+    refreshCanvas();
   };
 
   // ---------- 工具栏 / 预览 / 导出（D5c-1、D5c-2）----------
@@ -2008,6 +2024,8 @@ rule._fc_drag_tag = config.name;
         rule[k] = deepCopy(update[k]);
       }
     });
+    // 规则是普通对象，改完要让画布重渲染（FieldInput / PropsInput 等直接 mergeRule 的路径）
+    refreshCanvas();
   };
 
   /** 表单配置面板挂载后：按 config.hiddenFormConfig / disabledFormConfig 批量隐藏/禁用 */

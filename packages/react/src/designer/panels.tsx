@@ -105,6 +105,15 @@ export function PanelForm(props: PanelFormProps) {
               apiRef.current = fapi;
               if (!designer.state[formKey]) designer.state[formKey] = {};
               designer.state[formKey].api = fapi;
+              // 标记这份面板表单是为哪条规则创建的：切换选中时旧表单会被卸载，
+              // 卸载过程里核心的 rmCtx 会 emit remove-field/change，必须能和「当前规则」区分开，
+              // 否则会把上一个规则的字段删到新规则上（栅格布局点第二个格子变窄就是这么来的）。
+              const active = designer.state.activeRule;
+              fapi.__activeRuleId = active ? active._fc_id : undefined;
+              // 既有 guard 查的是「面板 api 里有没有这条规则」（fapi[rule._fc_id] === rule）：
+              // toolActive 写的时候新面板还没挂载，写进了上一份 api，新 api 永远查不到 → 面板改动全部被丢。
+              // 这里在真实挂载完成后补登记，面板的 change 才能落到当前规则上。
+              if (active) fapi[active._fc_id] = active;
             },
             ...(props.extra || {}),
           },
