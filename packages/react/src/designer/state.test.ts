@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
 import { createDesignerState, getConfigDefault } from './state';
+import { parseFn } from '../utils/json';
 
 const t = (key: string) => key;
 
 describe('designer/state（D5a：配置/菜单/物料/规则进出）', () => {
+  // @cost ~10ms
+  it('updateRuleFormData：函数型 props 还原成原始字符串（核心会编译 $FNX）', () => {
+    const d: any = createDesignerState({}, { t });
+    const wrapper = d.makeRule(d.state.dragRuleList.upload);
+    const rule = wrapper.type === 'DragTool' ? wrapper.children[0] : wrapper;
+    const src = '$FNX:const file = $inject.args[0];';
+    rule.props.onSuccess = parseFn(src);
+    expect(typeof rule.props.onSuccess).toBe('function');
+
+    d.state.activeRule = rule;
+    d.updateRuleFormData();
+    expect(d.state.propsForm.value.onSuccess).toBe(src);
+  });
+
   // @cost ~10ms
   it('标签页：选项卡可增删改，标题默认带序号（子节点列表用）', () => {
     const d: any = createDesignerState({}, { t });

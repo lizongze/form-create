@@ -1167,6 +1167,13 @@ rule._fc_drag_tag = config.name;
     call({ source, field: lastField });
   };
 
+  /**
+   * 规则里的 `$FNX:` / `$FN:` 等字符串在核心 loadFn 里会被编译成函数（函数上带 __json 原件），
+   * 面板必须拿到原始字符串：直接把函数塞进面板会让 FnInput 的 useState 把它当惰性初始化器执行。
+   */
+  const panelValue = (value: any): any =>
+    typeof value === 'function' ? (value as any).__json || String(value) : deepCopy(value);
+
   const updateRuleFormData = () => {
     const rule = state.activeRule;
     if (!rule) return;
@@ -1181,28 +1188,28 @@ rule._fc_drag_tag = config.name;
       appendConfigData.forEach((v: string) => {
         formData[v] = undefined;
         propFieldDeepFn(v, ({ source, field }: any) => {
-          formData[v] = source[field];
+          formData[v] = panelValue(source[field]);
         });
       });
     }
     Object.keys(rule).forEach((k) => {
       if (['effect', 'config', 'payload', 'id', 'type', '_menu', 'children', 'props'].indexOf(k) < 0) {
-        formData['formCreate' + upper(k)] = deepCopy(rule[k]);
+        formData['formCreate' + upper(k)] = panelValue(rule[k]);
       }
     });
     Object.keys(rule.props || {}).forEach((k) => {
       const item = rule.props[k];
-      formData[k] = deepCopy(item);
+      formData[k] = panelValue(item);
       if (is.Object(item)) {
         Object.keys(item).forEach((sub) => {
-          formData[k + '>' + sub] = deepCopy(item[sub]);
+          formData[k + '>' + sub] = panelValue(item[sub]);
         });
       }
     });
     ['props', 'effect', 'attrs', 'style', 'wrap'].forEach((name) => {
       if (rule[name] && typeof rule[name] === 'object') {
         Object.keys(rule[name]).forEach((k) => {
-          formData['formCreate' + upper(name) + '>' + k] = deepCopy(rule[name][k]);
+          formData['formCreate' + upper(name) + '>' + k] = panelValue(rule[name][k]);
         });
       }
     });

@@ -31,9 +31,12 @@ export interface FnInputProps {
 
 export function FnInput(props: FnInputProps) {
   const t = useDesignerT();
-  const current = fieldValue(props, '');
+  const raw = fieldValue(props, '');
+  // 核心 loadFn 会把 `$FNX:` 字符串编译成函数（带 __json 原件）。直接 useState(fn) 会被 React
+  // 当成惰性初始化器执行，把函数体跑一遍（历史 bug：上传组件的属性面板整块渲染失败）。
+  const current: any = typeof raw === 'function' ? (raw as any).__json || '' : raw;
   const [visible, setVisible] = useState(false);
-  const [value, setValue] = useState<any>(current);
+  const [value, setValue] = useState<any>(() => current);
   const editorRef = useRef<FnEditorRef>(null);
 
   useEffect(() => {
