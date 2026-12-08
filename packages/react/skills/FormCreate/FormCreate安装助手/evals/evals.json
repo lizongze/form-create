@@ -1,0 +1,47 @@
+{
+  "skill_name": "FormCreate安装助手",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我在 web/src/pages/ContractApply.tsx 想渲染一个已经设计好的表单。请给出最小可运行的 TSX 接入代码、import 路径，以及需要额外安装什么依赖。",
+      "expected_output": "应从 '../modules/form-create' 引入 FormRuntime 与 formDesignerApi（相对路径，不用 @ 别名），用 formDesignerApi.getForm(id) 取 conf/fields 后传给 <FormRuntime conf fields onReady>；说明同仓已装齐 antd 6.7 / react 18.3 / mobx 等依赖、不需要 npm 装 form-create 包、也不需要引 CSS；提交走 api.validate() + api.formData() 再 formDesignerApi.saveFormData。",
+      "files": ["SKILL.md", "AGENTS.md", "references/react-module-integration.md"]
+    },
+    {
+      "id": 2,
+      "prompt": "我们只要运行态渲染表单，完全不想要设计器那一坨。现在是从根出口 '../modules/form-create' 引入的，会有什么代价？有没有更轻的引法？",
+      "expected_output": "应指出根出口 index.ts 会静态引入 5 个页面与设计器（因此连带 react-router-dom 与设计器 CSS），只要渲染器时可深引 '../modules/form-create/runtime/FormRuntime'；同时说明本仓推荐写法仍是根出口、深引属于依赖隔离用法，运行态不需要额外 CSS。",
+      "files": ["AGENTS.md", "references/react-module-integration.md"]
+    },
+    {
+      "id": 3,
+      "prompt": "要在 React 页面里接入拖拽设计器：左侧物料、中间画布、右侧配置，并支持编辑已有表单的回显和保存。给我 import 与组件用法。",
+      "expected_output": "可从 '../modules/form-create' 根出口直接引入 FcDesigner 与 type FcDesignerRef（也可用 '../modules/form-create/designer' 子出口或 designer 命名空间，同一个组件；根出口会连带加载 pages/*，因此宿主需已装 react-router-dom）；用 useRef<FcDesignerRef>(null) + <FcDesigner ref height=\"90vh\" config footerHandle />；回显用 setOption(decodeConf(conf)) + setRule(decodeFields(fields))，保存用 encodeConf(getOption()) + encodeFields(getRule()) 再 createForm/updateForm；设计器要常驻渲染，不能 loading ? null : <FcDesigner/>。",
+      "files": ["SKILL.md", "AGENTS.md"]
+    },
+    {
+      "id": 4,
+      "prompt": "页面接完 FormCreate 后整页白屏，控制台只有一句 The requested module '/src/modules/form-create/index.ts' does not provide an export named 'Fcdesigner'。怎么修？",
+      "expected_output": "应判断为导出名拼错（大小写不符：正确是 FcDesigner，根出口与 designer 子出口都提供；TS 侧会报 TS2724 并提示 Did you mean 'FcDesigner'），改为 import { FcDesigner } from '../modules/form-create'（或 '../modules/form-create/designer'）；同时强调这类报错来自拼写/大小写/默认导入误用或相对层级写错，而不是根出口缺导出；并给出白屏的其他常见成因（fields 形状不对、命令式 create 的 el 为 null 导致挂到 document.body、设计器容器无高度或被隐藏）与排查顺序。",
+      "files": ["SKILL.md", "AGENTS.md", "references/react-module-integration.md"]
+    },
+    {
+      "id": 5,
+      "prompt": "表单要在 antd Modal 里填写，Modal 第一次打开时才渲染，父组件拿不到 api。用 designerForm.create 怎么写才不会白屏或重复挂载？",
+      "expected_output": "应给命令式接入口径：decodeConf/decodeFields 生成 rule/option，option.el 指向已挂载的宿主 div（否则回退 document.body，表单跑到页面底部），create 同步返回 api 且带 __unmount()，在 effect cleanup 里调用；用 setTimeout(0) 等宿主挂载，可参照 FormFillPage/FormDataDetailPage。",
+      "files": ["AGENTS.md", "references/react-module-integration.md"]
+    },
+    {
+      "id": 6,
+      "prompt": "设计器保存后回填到运行态页面时表单是空的，后端 fields 只有一列字符串；另外我把设计器 getJson() 的结果直接存进 fields 了。问题在哪？",
+      "expected_output": "应说明数据契约是 conf=option 的 JSON 字符串、fields=每个顶层 rule 一个 JSON 字符串的数组；getJson() 返回的是整个 rule 数组的 JSON，不能当 fields，落库要用 encodeFields(getRule())；形状不对时 runtime/props.ts 是容错的（不抛错、只渲染空表单），所以要打印 typeof conf 与 Array.isArray(fields) 先确认形状。",
+      "files": ["AGENTS.md", "references/react-module-integration.md"]
+    },
+    {
+      "id": 7,
+      "prompt": "接入后报 Converting circular structure to JSON，还有 Invalid hook call。分别什么原因、怎么处理？",
+      "expected_output": "循环引用：FormRuntime 用 JSON.stringify(conf) 做 memo 依赖，conf 里混进了 DOM 节点（如带 el 的 option）、api 引用或 MobX 节点，只传 encodeConf 的字符串或纯对象。Invalid hook call：装了两份 React 或 antd 5 与 6 混存，用 pnpm ls antd react 确认各只有一份 6.x / 18.x。",
+      "files": ["references/react-module-integration.md", "SKILL.md"]
+    }
+  ]
+}

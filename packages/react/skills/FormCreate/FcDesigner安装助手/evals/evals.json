@@ -1,0 +1,113 @@
+{
+  "skill_name": "FcDesigner安装助手",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我在本仓库新建了 web/src/pages/ContractTemplateDesigner.tsx，想用本仓库的 FcDesigner 做「合同模板设计器」。请给我最小接入代码：怎么 import、怎么声明 ref、组件上要传哪些 props，需要额外引 CSS 或装依赖吗？",
+      "expected_output": "给出 React + antd 6 的最小接入：从根出口 `../modules/form-create`（或 designer 子出口 `../modules/form-create/designer`）具名导入 FcDesigner 与 FcDesignerRef，`useRef<FcDesignerRef>(null)`，渲染 `<FcDesigner ref={...} height=\"90vh\" />`；说明不需要安装任何包、不需要额外引设计器 CSS（组件内部 import './styles'）、宿主需已有 antd 6。",
+      "expectations": [
+        "导入路径是相对路径 `../modules/form-create` 或 `../modules/form-create/designer`（或直连 `.../designer/FcDesigner`），不使用 `@` 别名",
+        "明确写出 `useRef<FcDesignerRef>(null)` 并把它挂在 ref 上",
+        "说明根出口与 designer 子出口都是具名导出、都能拿到 FcDesigner（根出口会连带加载 pages/*，因此需要 react-router-dom；子出口不需要）",
+        "说明无需 npm 安装、无需 plugin/全局注册",
+        "说明设计器 CSS 随组件自动加载，但宿主入口需引 `antd/dist/reset.css`",
+        "给出 height 的两种形态（数字转 px、字符串原样）或说明不传时按父容器 100% + min-height:500px"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "我们想按环境隐藏设计器的一些按钮：生产环境不显示预览、不显示设备切换、内置保存按钮换成我们自己的按钮，同时字段名允许手工改。config 怎么写？另外我在父组件里改了 config 对象，为什么设计器没变化？",
+      "expected_output": "给出真实存在的 config 键：`showPreviewBtn: false`、`showDevice: false`、`showSaveBtn: false`（配合 footerHandle 放自己的按钮）、`fieldReadonly: false`；并解释 config 只在首次挂载时被 createDesignerState 读取，运行时换对象不生效，需要改 key 重新挂载。",
+      "expectations": [
+        "使用的键名是 showPreviewBtn / showDevice / showSaveBtn / fieldReadonly（真实存在的键）",
+        "说明 `showSaveBtn` 默认 false，内置保存按钮触发 onSave；用 footerHandle 自定义按钮时不会触发 onSave",
+        "说明 `fieldReadonly` 默认 true（字段名只读），传 false 才能编辑",
+        "解释 config 只在首次挂载读取，运行时替换 config 对象不生效，需改 key 重新挂载",
+        "不出现不存在的 config 键或不存在的 props"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "我在 useEffect 里调 designerRef.current.setRule(...) 报 Cannot read properties of null，偶尔又不会报。设计器是放在一个 Modal 里、打开才渲染的。请解释原因并给我稳定写法。",
+      "expected_output": "解释 ref 在提交阶段才赋值（useImperativeHandle），条件渲染/Modal 未挂载时 effect 先于子树执行导致 ref.current 为 null；给出 setTimeout(0) + 轮询重试（如 50ms × 最多 40 次）的写法，调用前一律判空。并提示 Modal 内表单要用 designerForm.create() 在 setTimeout 里挂载、卸载调 __unmount()。",
+      "expectations": [
+        "解释 ref 在 render 期间必为 null、useImperativeHandle 在提交阶段赋值、条件渲染时 effect 可能早于子树挂载",
+        "给出 setTimeout(0) + 重试轮询的写法，并在清理函数里 clearTimeout",
+        "所有 ref 调用都先判空或使用可选链",
+        "提到 designerForm.create() 内部用 createRoot + flushSync，不能在 effect 里同步调用，要放 setTimeout(0)",
+        "提到卸载时调 api.__unmount() 并清空宿主 innerHTML"
+      ],
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "设计器接进来以后样式明显不对：高度只有一小条、图标全是方块、右侧面板位置也乱了。我是不是要引一下设计器发行包里的 style.css？",
+      "expected_output": "纠正为：本移植版没有发行包 CSS，样式由 FcDesigner.tsx 内的 `import './styles'` 自动加载（含 style/index.css、icon.css、panels.css 与适配层 frame/group）；高度问题来自未传 height 且父容器无高度（CSS 是 height:100%; min-height:500px）；图标方块是 fc-icons.woff 未被打包（手工拷 CSS/静态直开导致）；布局错乱需确认宿主引了 antd/dist/reset.css。",
+      "expectations": [
+        "明确说本移植版没有发行包/落地包 CSS，不能去引 style.css",
+        "说明 `import './styles'` 由 FcDesigner.tsx 自动加载（列出 style/index.css、icon.css、panels.css、antd 适配层样式）",
+        "解释高度：CSS 为 height:100% + min-height:500px，未传 height 且父容器 auto 时只剩 500px",
+        "解释图标方块是 fonts/fc-icons.woff 未被打包（相对 url 需经 Vite 处理）",
+        "要求宿主入口引 antd/dist/reset.css，否则布局错乱",
+        "不给出「额外 import 设计器 CSS」的错误建议"
+      ],
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "我要做一个「合同模板」的设计+保存闭环：进页面加载已有模板回显到设计器，点保存把 conf 和 fields 存到后端，再支持发布。请给完整代码，并说明用哪些 ref 方法和 API。",
+      "expected_output": "给出闭环代码：getForm 取 detail，setOption(decodeConf(conf)) + setRule(decodeFields(fields)) 回显（放在 setTimeout/重试里）；保存时 encodeConf(designer.getOption()) + encodeFields(designer.getRule()) 组成 payload，updateForm/createForm，需要时 publishForm；按钮放 footerHandle 且 showSaveBtn:false。",
+      "expectations": [
+        "回显用 setOption + setRule，参数分别由 decodeConf / decodeFields 得到",
+        "保存用 getOption → encodeConf、getRule → encodeFields",
+        "调用 formDesignerApi 的 getForm / updateForm / createForm / publishForm 等真实存在的方法",
+        "保存按钮通过 footerHandle 传入，并说明 showSaveBtn 默认为 false",
+        "说明 conf 是 JSON 字符串、fields 是每字段一个 JSON 字符串的数组",
+        "回显调用放在 setTimeout/重试或 ref 判空之后"
+      ],
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "页面打开是白屏，控制台只有一条 antd 相关的 warning，没别的错误。我们项目 antd 是 5.x，React 18，TSX。帮我按可能性排一下排查顺序。",
+      "expected_output": "按概率给出：antd 不是 6.x（模块用 6.x 属性如 destroyOnHidden）→ 高度没给/父容器高度 0 → ref 未就绪就调方法 → setOption/setRule 数据不可序列化（函数闭包丢失、DOM/元素/循环引用）→ 在生命周期里同步 designerForm.create() 引发 flushSync 冲突 → 照搬上游发行版示例。并给一条一步验证（DOM 里有没有 _fc-designer 类名）。",
+      "expectations": [
+        "把 antd 版本不是 6.x 列为第一条，并说明需要 antd ^6.7.2",
+        "列出高度塌陷（未传 height + 父容器无高度）作为独立原因",
+        "列出 ref 未就绪就调用方法、数据不可序列化、flushSync 冲突三类原因",
+        "明确指出照搬上游发行版/安装示例在本移植版不成立",
+        "给出可执行的验证动作（检查 DOM 的 _fc-designer、检查 antd 版本、检查请求/控制台首条错误）",
+        "不把原因归结为「装依赖」「引 CSS」「全局注册」"
+      ],
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "我只想在一个流程待办详情里只读展示某个表单，不需要设计器 UI。模块里有现成的用法吗？如果有，需要注意什么时序问题？",
+      "expected_output": "指向 FormRuntime（conf + fields → 表单，onReady 拿 api）或 designerForm.create() 命令式挂载（FormDataDetailPage 的做法：setTimeout(0) 里 create，卸载 __unmount + 清宿主）；说明版本来回：读取数据行 → 该 schemaVersion 的发布快照 → 只读渲染并回填 data。",
+      "expectations": [
+        "给出 FormRuntime 的用法（conf / fields / onReady / disabled）或明确说明它属于运行时渲染",
+        "给出 designerForm.create(rule, { ...option, el: host, submitBtn: false }, { modelValue, disabled }) 的命令式路径",
+        "强调 create() 要放 setTimeout(0)，卸载时 __unmount() 并清空宿主",
+        "说明只读回显要按数据行对应的 schemaVersion 取发布快照",
+        "不把用户引向设计器组件 FcDesigner 做只读展示"
+      ],
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "我们想在管理后台加一个「合同模板设计」菜单，路由 /contract-template/:id，只有特定角色能进。请说明怎么接路由、菜单和权限，以及要改哪些共享文件。",
+      "expected_output": "给出 React Router 接入方式（HashRouter 下加 Route，element 渲染自己的页面，页面内用 <FcDesigner>），说明菜单在 App.tsx 的 menuGroups、前端路由权限在 ROUTE_PERMISSIONS、权限码在 permissionCatalog.ts 与角色种子；设计器本身不依赖路由，但不要在上面套会延迟挂载的容器。",
+      "expectations": [
+        "给出 `<Route path=\"/contract-template/:id\" element={...} />` 形式的接入代码，并说明应用用 HashRouter",
+        "指出菜单项在 App.tsx 的 menuGroups、路由权限在 ROUTE_PERMISSIONS、权限码在 permissionCatalog.ts 与角色种子",
+        "说明这些是共享文件，按仓库约定由主智能体单点修改",
+        "说明设计器组件本身不依赖路由上下文",
+        "提醒不要在 FcDesigner 上再套延迟挂载的容器（否则 ref 时序问题）"
+      ],
+      "files": []
+    }
+  ]
+}

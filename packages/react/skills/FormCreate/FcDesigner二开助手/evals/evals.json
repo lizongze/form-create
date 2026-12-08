@@ -1,0 +1,137 @@
+{
+  "skill_name": "FcDesigner二开助手",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "在 web/src/modules/form-create 里给所有 input 物料默认加 maxlength=50（拖入即生效），并把右侧面板的 maxlength 默认值也改成 50。请说明改哪些文件、对已存 fields 有什么影响，以及怎么验证。",
+      "expected_output": "应定位到 designer/config/rule/input.ts 的 rule()（props 里加 maxlength: 50）与 props()（inputNumber 字段），说明这只影响新拖入/新建，历史 fields 不变；若要覆盖历史数据只能在物料 loadRule(rule) 里补默认值，运行态兜底可用 option.global 或 parser。验证给 logic 档命令与断言，并提醒 config.test.tsx / state.test.ts 的 44 个物料计数不受影响（没新增物料）。",
+      "expectations": [
+        "改动点包含 designer/config/rule/input.ts 的 rule() 与 props()",
+        "明确「只影响新拖入，历史 fields 不变」，并给出 loadRule / 运行态兜底两条迁移路径",
+        "给出 node node_modules/vitest/vitest.mjs run --project=logic 的具体命令",
+        "不声称 config.updateDefaultRule 能改历史数据（makeRule 仅在 !_rule 时应用）"
+      ],
+      "files": [
+        "web/src/modules/form-create/designer/config/rule/input.ts",
+        "web/src/modules/form-create/designer/config/index.ts"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "我要在下拉物料之外再加一个自定义物料「评分说明」，拖进画布后是一个带 maxlength 的文本输入，右侧能配 disabled / maxlength / placeholder。请给出从建文件到能拖能配能渲染的完整步骤。",
+      "expected_output": "应给 designer/config/rule/scoreNote.ts 的完整配置（name/menu/icon/label/input/rule()/props()），在 designer/config/index.ts 引入并加入 ruleList；说明运行态三选一（复用 type: 'input'、在 antd/alias.ts + antd/components.ts 注册、或 addComponent(id, runtime, canvasView)）；提醒新增物料后把 config.test.tsx 与 state.test.ts 的 44 改成 45；给出 logic 档验证命令与手验路径。",
+      "expectations": [
+        "给出 rule()/props() 结构，且 props 用 localeProps 包裹",
+        "注册步骤同时覆盖设计态（ruleList）与运行态（alias/components 或 addComponent）",
+        "提到 config.test.tsx 与 state.test.ts 的 44 → 45 计数断言",
+        "验证命令带 --project=logic"
+      ],
+      "files": [
+        "web/src/modules/form-create/designer/config/rule/input.ts",
+        "web/src/modules/form-create/designer/config/index.ts",
+        "web/src/modules/form-create/designer/components/index.ts",
+        "web/src/modules/form-create/antd/alias.ts"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "我把 designer/config/rule/input.ts 里 rule() 的默认 maxlength 改成 50 了，但已保存的表单打开后输入框还是原来的行为。为什么？想让它对历史数据也生效该怎么改？",
+      "expected_output": "应解释 makeRule 只在新建时调用 config.rule()（内部是 _rule || config.rule({ t })），载入历史规则时走 loadRule(config, rule) 不会再套默认值；config.updateDefaultRule 同样只在 !_rule 分支生效。要覆盖历史数据只能在物料 loadRule(rule) 里补缺省值（每次 setRule 都会调用），或运行态用 option.global / parser 兜底；并提醒这是设计如此、不要改 makeRule 的既有语义。",
+      "expectations": [
+        "指出 makeRule 的 !_rule 分支与 loadRule 载入路径的差异",
+        "指出 config.updateDefaultRule 也只在新建时生效",
+        "给出物料 loadRule(rule) 作为历史数据迁移点",
+        "不把 updateDefaultRule 说成能改历史数据"
+      ],
+      "files": [
+        "web/src/modules/form-create/designer/state.ts",
+        "web/src/modules/form-create/designer/config/rule/input.ts"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "我在 designer/state.ts 里给 state 加了一个新字段，在抽屉里改了它，但画布和右栏都不刷新。这个模块的响应式是怎么设计的？请给排查顺序。",
+      "expected_output": "应说明状态是 observable(obj, {}, { deep: false })：只有第一层属性可观察，嵌套对象要整体替换；列表必须 observable.array(list, { deep: false }) 且靠 splice/push 通知；渲染由 FcDesigner.tsx 的 observer 驱动，子组件没有各自包 observer，所以新状态必须进 uiSnapshot（或把子组件包成 observer）；画布列表变化要 refreshCanvas()/refreshCanvasTree()，容器内层列表还要 setRule(getJson()) 重建 ctx。给出 5 步排查顺序与三个已确认踩坑（PanelForm 的 activeId、menuList 普通数组、内层 DragBox 缓存）。",
+      "expectations": [
+        "点明 observable(obj, {}, { deep: false }) 与整体替换的写法",
+        "点明 FcDesigner 的 observer + uiSnapshot 才驱动重渲染",
+        "区分 refreshCanvas 与 refreshCanvasTree，并说明内层容器要 setRule(getJson())",
+        "给出可执行的排查顺序（至少 4 步），不是泛泛而谈"
+      ],
+      "files": [
+        "web/src/modules/form-create/designer/state.ts",
+        "web/src/modules/form-create/designer/FcDesigner.tsx",
+        "web/src/modules/form-create/designer/shell/MenuPanel.tsx",
+        "web/src/modules/form-create/designer/components/drag/DragProvider.tsx"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "给我给 designer/state.ts 的 makeRule 和 designer/components/drag/util.ts 的 resolveDropIndex 补逻辑测试，要求符合本仓库测试规范。",
+      "expected_output": "应把用例写成 *.test.ts（logic 档），放进 designer/state.test.ts 与 designer/components/drag/util.test.ts 或新建同后缀文件；用 createDesignerState({}, { t: (k) => k }) 直接调，断言精确值（_fc_drag_tag/type/_menu、resolveDropIndex 的前后半区与容器末尾），单个 it 的 expect ≤ 5 条，每个 it 上方写 // @cost ~10ms，不给快照、不断言 className；命令 node node_modules/vitest/vitest.mjs run --project=logic src/modules/form-create；禁止改 vitest.config.ts 的 isolate。",
+      "expectations": [
+        "文件后缀选 *.test.ts 并说明属于 logic 档",
+        "给出 createDesignerState 的构造方式与真实 API（makeRule / resolveDropIndex）",
+        "断言用精确值（toBe/toEqual），不出现 toBeTruthy 单独使用或快照",
+        "每个 it 有 // @cost 注解，命令带 --project=logic",
+        "提示不得修改 vitest.config.ts 的 isolate"
+      ],
+      "files": [
+        "web/src/modules/form-create/designer/state.test.ts",
+        "web/src/modules/form-create/designer/components/drag/util.ts",
+        "web/src/modules/form-create/designer/components/drag/util.test.ts"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "我要新增一个「两列区块」容器物料：能拖入子组件、最多放 4 个、只允许放基础组件（main 分组）。请说明物料配置要写哪些字段、拖拽落点会被谁校验、以及拖完画布怎么刷新。",
+      "expected_output": "应给容器物料字段：drag: true、inside 的取舍、rule() 返回 children: []、children/childrenLen 默认子级、maxChildren: 4、allowDragTo 与 allowDrag 限制分组（main）；说明校验入口是 designer/state.ts 的 checkAllowDrag/checkDrag，跨容器落点还要过 maxChildren 容量检查，纯逻辑可以 logic 档直接测；拖完跨容器必须 setRule(getJson()) 或 refreshCanvasTree() 让内层 DragBox 重建 ctx。",
+      "expectations": [
+        "列出 drag / inside / children / childrenLen / maxChildren / allowDragTo 等字段及其含义",
+        "指出落点校验在 checkAllowDrag（state.ts），跨容器落点还要过 maxChildren 容量检查",
+        "说明跨容器后要用 setRule(getJson()) 或 refreshCanvasTree() 刷新",
+        "建议补 drag/util.ts 或 checkAllowDrag 的 logic 用例"
+      ],
+      "files": [
+        "web/src/modules/form-create/designer/config/rule/col.ts",
+        "web/src/modules/form-create/designer/config/rule/formItem.ts",
+        "web/src/modules/form-create/designer/components/drag/DragProvider.tsx",
+        "web/src/modules/form-create/designer/state.ts"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "右侧属性面板需要一个「颜色预设」控件（点色块直接填 color 值），请说明怎么加这个控件并让某个物料的 props() 用上它。",
+      "expected_output": "应写 designer/components/ColorPreset.tsx（value + onChange，兼容 modelValue/onUpdateValue，用 fieldValue/emitFieldValue 与 useDesignerT），在 designer/components/index.ts 的 registerDesignerComponents() 里 designerForm.component('ColorPreset', ColorPreset)，再在物料 props() 里用 { type: 'ColorPreset', field: 'color' }；说明面板规则由 PanelForm 用 designerForm.create 渲染、字段变化经 propChange/handleChange 写回 rule，并提醒注册名不要与内置 alias 同名（component 会删除 aliasMap 同名键）。",
+      "expectations": [
+        "组件实现覆盖 value/onChange 与 modelValue/onUpdateValue 两种绑定",
+        "注册点在 registerDesignerComponents()，用 designerForm.component('ColorPreset', ...)",
+        "props() 里以 { type: 'ColorPreset', field: 'color' } 引用",
+        "说明字段变化经 handleChange/propChange 写回 rule（走既有入口，不手写 setState）"
+      ],
+      "files": [
+        "web/src/modules/form-create/designer/components/index.ts",
+        "web/src/modules/form-create/designer/components/FieldInput.tsx",
+        "web/src/modules/form-create/designer/panels.tsx",
+        "web/src/modules/form-create/designer/designerState.tsx"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "我在物料 props() 里加了一个 maxlength 输入，面板能改也能存进 rule.props，但预览填报表单里输入框不受限制。请排查并给出修复方案。",
+      "expected_output": "应说明 props() 只是面板定义，运行态由 rule.type 对应的组件渲染（antd/alias.ts → antd/components.ts → 自定义组件），字段名必须与运行态组件消费的 props 同名；maxlength 对 antd Input 应是 maxLength（大小写），要核对 antd 6 的属性名并在运行态组件/parser 层做映射（或在物料 rule() 里直接写运行态键）；同时确认预览走的是 viewForm（FcDesigner 的 ViewForm / runtime/FormRuntime），不是 designerForm。给出一条能复现的校验（渲染后断言 ant-input 的 maxLength 属性）与 logic/dom 档命令。",
+      "expectations": [
+        "指出面板字段 ≠ 运行态 props，运行态按 rule.type 经 alias/components 解析",
+        "指出 antd 6 属性名差异（maxlength vs maxLength）并给出映射位置",
+        "说明预览/填报走 viewForm（FormRuntime 同一条线）",
+        "给出可执行的验证方式与档位命令"
+      ],
+      "files": [
+        "web/src/modules/form-create/antd/alias.ts",
+        "web/src/modules/form-create/antd/components.ts",
+        "web/src/modules/form-create/runtime/FormRuntime.tsx",
+        "web/src/modules/form-create/designer/utils/form.ts"
+      ]
+    }
+  ]
+}

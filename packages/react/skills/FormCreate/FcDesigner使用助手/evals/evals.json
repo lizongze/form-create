@@ -1,0 +1,137 @@
+{
+  "skill_name": "FcDesigner使用助手",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "在 web/src/pages/form/TemplateCenter.tsx 里做一个模板中心：用 React + antd 6 放一个 FcDesigner，导入时从后端拿 conf/fields 回显，导出时把当前设计存回后端（带名称），再加一个「预览」按钮。要 TSX，不要其它框架写法。",
+      "expected_output": "应给出 useRef<FcDesignerRef>(null) + <FcDesigner ref height config footerHandle> 的可运行 TSX，并从模块根出口导入（import { FcDesigner } from '<相对>/modules/form-create' + import type { FcDesignerRef }，同时说明 .../modules/form-create/designer 与 .../designer/FcDesigner 是等价写法）；回显用 setOption(decodeConf(conf)) + setRule(decodeFields(fields)) 且说明 ref 就绪前要重试；导出用 encodeConf(getOption()) + encodeFields(getRule())（并指出 getJson() 是整数组、与 fields: string[] 不同构）；预览用 ref.current?.openPreview()。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "我只想隐藏设计器顶部的内置保存按钮和「录入数据」开关，其他功能不动，用 footerHandle 放自己的保存按钮。请给最小 config 与完整页面代码。",
+      "expected_output": "应给出 config = { showSaveBtn: false, showInputData: false }（并说明 showSaveBtn 默认本来就是 false），按钮放在 footerHandle 里；强调自定义按钮不会触发 onSave，需要自己读 getOption()/getRule()。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "做一个受限设计器：隐藏 subform 与 layout 两个分组、隐藏 table/tabs/collapse 物料、右侧只留基础+属性+校验三个区块、字段 ID 可编辑、组件名可编辑。请给完整 config。",
+      "expected_output": "应给出 hiddenMenu: ['subform','layout']、hiddenItem: ['table','tabs','collapse']、configFormOrder: ['base','props','validate'] 或 showStyleForm/showEventForm 组合、fieldReadonly: false、nameReadonly: false；并指出 fieldReadonly 与 nameReadonly 默认都是只读。",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "权限要求：所有 input 物料不能删除/复制/拖动，applyNo 这个字段不能切换组件类型也不能改名；同时删除 applyNo 前要拦一道。请给 config。",
+      "expected_output": "应给出 componentPermission 数组（tag: 'input' 的 delete/copy/move: false；field: 'applyNo' 的 switchType/name: false）与 beforeRemoveRule（返回 false 阻止），并说明 tag 用的是物料名（= _fc_drag_tag）。",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "限制 group 容器只能拖入 input/select，table 里不允许出现 upload，另外再加一条自定义裁决：fcFormItem 里不允许放 table。请给 allowDrag/denyDrag/checkDrag 的可执行写法。",
+      "expected_output": "应给出 allowDrag: { group: { item: ['input','select'], menu: ['main'] } }、denyDrag: { table: { item: ['upload'] } }、checkDrag({ menu, toMenu }) 返回 false 的示例，并说明判定顺序（allowDragTo → allowDrag → denyDrag → checkDrag）。",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "我要新增一个左侧「业务组件」分组，往里挂两个业务物料（运行时注册，不改源码），并让其中一个物料拖入后默认带 maxlength=50。请给 addMenu + appendMenuItem + addComponent 的完整代码。",
+      "expected_output": "应给出 ref.current.addMenu({ name: 'biz', title: '业务组件' })、appendMenuItem('biz', {...})、addComponent({ name/label/icon/menu, rule: ({t}) => ({...}), props: () => [...] })；说明 rule() 必须有 type 与 props、props() 的 field 要与运行态 props 同名；指出运行时注册不持久，持久化要改源码 ruleList。",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "自定义物料 BizNote 的 type 是 'BizNote'，页面里怎么让它在画布和预览里都能画出来？请给注册代码与取值写法。",
+      "expected_output": "应给出 addComponent('BizNote', Runtime, CanvasView)（from designer/components/index.ts），说明 viewForm 用第 2 参、画布用第 3 参；组件内用 fieldValue/emitFieldValue 兼容 value 与 modelValue；并提醒不要新建第三份工厂。",
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "我想给所有组件的基础配置最前面加一个「组件备注」字段，并且要能保存和回填。请给 baseRule + appendConfigData 的示例，并解释字段路径怎么写。",
+      "expected_output": "应给出 baseRule: { prepend: true, rule: () => [{ type: 'input', field: 'formCreateMark', title: '组件备注' }] } 与 appendConfigData: ['formCreateMark']；说明 formCreateXxx → rule.xxx、formCreateProps>x → rule.props.x、带 > 的路径逐层下钻；不登记 appendConfigData 会导致切走再回来值丢失。",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "只给 input 物料的属性面板加一个「最大长度」，不要影响其他物料。请给 componentRule 示例。",
+      "expected_output": "应给出 config.componentRule = { input: (rule, { t }) => [{ type: 'inputNumber', field: 'formCreateProps>maxlength', props: { min: 0 } }] }，并说明 componentRule.default 对全部物料生效、合并顺序是 props() → componentRule[名] → componentRule.default。",
+      "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "我要在新拖入的输入框上默认加 maxlength=50，但发现历史表单没变化，为什么？怎么补？",
+      "expected_output": "应说明 updateDefaultRule 只在 makeRule 的 _rule 为空（新拖入）时生效，历史数据要靠物料 loadRule 迁移（二开）或运行态 option.global / parser 兜底；给 updateDefaultRule 的对象/函数两种写法。",
+      "files": []
+    },
+    {
+      "id": 11,
+      "prompt": "页面里点「预览」打开设计器预览，再点「移动」切到移动端宽度，最后点「撤销」退回上一步。请给 ref 调用代码，并说清 undo 的副作用与记录上限。",
+      "expected_output": "应给出 ref.current?.openPreview()、ref.current?.setDevice('mobile')、ref.current?.undo()；说明操作记录上限 20 条、写操作节流 3s、undo/redo 会用历史规则整体替换并清空选中。",
+      "files": []
+    },
+    {
+      "id": 12,
+      "prompt": "我要在按钮里一次性拿到规则的 JSON、option、结构树，并把某个字段选中。请给 ref 方法串联示例，并指出哪些方法其实不在 ref 上。",
+      "expected_output": "应给出 getJson()/getRule()/getOption()/triggerActive(...) 的调用；明确指出 getOptions()/getOptionsJson()/getDescription()/getFormDescription()/clearActiveRule()/openInputData() 在状态 bundle 上而不是 FcDesignerRef，开发态可用 window.__fcDesigner，生产要扩 ref（二开）。",
+      "files": []
+    },
+    {
+      "id": 13,
+      "prompt": "setRule 之后画布偶尔不刷新，右侧面板还停在上一个组件。请按 MobX/React 的机制解释原因并给两种修法。",
+      "expected_output": "应说明状态是 observable(obj, {}, { deep: false })，只有第一层属性可追踪、列表要 observable.array、FcDesigner 的 observer 只订阅 uiSnapshot 里读到的字段；修法一：setRule(JSON.parse(getJson())) 重建规则对象（新对象 → 新 ctx）；修法二：refreshCanvasTree()（bundle 上）或 refreshCanvas()；面板问题指向 PanelForm 的 activeId 依赖。",
+      "files": []
+    },
+    {
+      "id": 14,
+      "prompt": "我在 Modal 里用 FcDesigner，弹窗一打开就调 setRule 报 ref.current 是 null；还有个页面里直接 designerForm.create 报 flushSync 告警、表单空白。两个问题分别怎么解？",
+      "expected_output": "应给出「useEffect/setTimeout(0) + ref 为空则 50ms 重试最多 40 次」的初始化模板；create() 要放 setTimeout(0)、卸载调 __unmount() 并清空宿主 innerHTML，可参考 PreviewModal 的 destroyOnHidden + afterOpenChange。",
+      "files": []
+    },
+    {
+      "id": 15,
+      "prompt": "我改了 config（比如把 showPreviewBtn 设成 false）但页面没反应，刷新才生效。为什么？",
+      "expected_output": "应说明 FcDesigner 只在首次渲染创建状态（if (!bundleRef.current) createDesignerState(configRef.current, ...)），挂载后换 config 对象不生效；办法是换 key 重挂（会丢编辑内容），所以配置应在首屏前算好。",
+      "files": []
+    },
+    {
+      "id": 16,
+      "prompt": "保存后的表单再打开，字段上的事件（on.click 等）都不触发了，但字段结构正常。请定位原因并给正确写法。",
+      "expected_output": "应指出用了 JSON.parse 而不是 parseJson：toJson 会把函数包成 [[FORM-CREATE-PREFIX-…-FORM-CREATE-SUFFIX]]，只有 parseJson 会用 new Function 还原；回显要走 decodeFields/decodeConf（或 parseJson），落库走 encodeFields/encodeConf；并提醒闭包变量会丢、DOM/循环引用会抛错。",
+      "files": []
+    },
+    {
+      "id": 17,
+      "prompt": "我想在规则里的按钮点击时给用户提示并确认，然后再提交。请给写法，并说明为什么不能照抄 api.message/api.confirm。",
+      "expected_output": "应说明本移植版运行态 api 没有 message/confirm；页面级用 antd 6 的 message / Modal.confirm（或 antd App 上下文的钩子）；规则里用 api.emit('biz:xxx') 抛给页面，页面在 FormRuntime 的 onReady 里 api.on 监听；顺带提示不要用 submit/change 等内置事件名。",
+      "files": []
+    },
+    {
+      "id": 18,
+      "prompt": "FcDesigner 的 onSave 回调没触发，我明明写了。我的保存按钮是放在 footerHandle 里的。请解释并给替代做法。",
+      "expected_output": "应说明 onSave 只由内置保存按钮（config.showSaveBtn: true）或 ref.save() 触发，footerHandle 的自定义按钮不会 emit；替代做法是在按钮里读 getOption()/getRule() 再 encodeConf/encodeFields 提交。并提醒 onCopyRule/onPasteRule/onSortUp/onSortDown/onPreviewSubmit/onPreviewReset/onChangeField 当前未接线。",
+      "files": []
+    },
+    {
+      "id": 19,
+      "prompt": "组件名输入框和字段 ID 输入框默认是灰的（只读），我要让它们可编辑；另外配置了 fieldList 但候选字段树不出现。分别怎么办？",
+      "expected_output": "应给出 nameReadonly: false、fieldReadonly: false（说明两者默认只读）；fieldList 依赖属性面板控件读上下文，而面板表单是 designerForm.create() 挂的独立 React 根、不继承设计器上下文 → 先实测，不生效时按二开改挂载或先用字段名可手输。",
+      "files": []
+    },
+    {
+      "id": 20,
+      "prompt": "请给一个完整的「设计 → 保存 → 发布 → 填报」链路说明，包含每步用的 ref 方法、编解码函数与后端接口。",
+      "expected_output": "应串起：setOption/setRule 回显 → encodeConf/encodeFields 存草稿（updateForm/createForm）→ publishForm 写字段快照（schemaVersion）→ 填报页按 currentVersion 用 FormRuntime 或 designerForm.create 渲染、api.validate()/api.formData() 提交 saveFormData；并说明发布是快照、改草稿不影响已发布版本。",
+      "files": []
+    },
+    {
+      "id": 21,
+      "prompt": "设计器里想用 antd 6 的组件写自定义面板控件，注意哪些属性差异？顺便说清规则 type 与 antd 组件的映射关系。",
+      "expected_output": "应给出 antd 6 差异表（destroyOnClose→destroyOnHidden、bordered→variant、Dropdown overlay→menu={{items}}、Tabs items、静态 message→上下文钩子或仍用静态）；type→组件映射来自 antd/alias.ts（input→aInput、upload→fcUpload、group→fcGroup、subForm→fcSubForm…），面板 field 必须与 antd props 同名（如 maxlength 对应 maxLength 要自己核对）。",
+      "files": []
+    },
+    {
+      "id": 22,
+      "prompt": "我想把设计器改成英文界面，但表单业务文案仍按项目多语言。请给写法并说明两者区别。",
+      "expected_output": "应给出 <FcDesigner locale=\"en\" />（或 locale={En} / { name, t } 三种形态），说明它只切设计器界面文案；业务文案走 options.language + formOptions.language，是另一套机制；切换语言不需要重挂载但父组件要重渲染。",
+      "files": []
+    }
+  ]
+}

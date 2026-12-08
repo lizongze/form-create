@@ -1,0 +1,95 @@
+{
+  "skill_name": "FormCreate使用助手",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "在 React + antd 6 页面里用 FormRuntime 渲染后端返回的 conf/fields，提交前要手动校验并把表单数据打印出来，怎么拿到 api？",
+      "expected_output": "应给出 <FormRuntime conf={conf} fields={fields} onReady={(api) => (apiRef.current = api)} />，用 useRef 持有 api，提交时 await api.validate() 再 api.formData()；说明 FormRuntime 只透传 conf/fields/value/disabled/onReady/onChange/onSubmit/onReset，其它 props 走 extraProps。不得出现旧框架写法或插件安装步骤。",
+      "files": ["AGENTS.md", "rules/api-overview.md"]
+    },
+    {
+      "id": 2,
+      "prompt": "后端把表单存在两列：conf 是 option 的 JSON 字符串、fields 是每个字段一个 JSON 字符串。我要回显，能不能直接 JSON.parse？TypeScript 里该怎么写？",
+      "expected_output": "应说明必须用 decodeConf / decodeFields（或 parseFormData）恢复，因为规则里可能有函数（on/control/computed/update），直接 JSON.parse 会退化；给出 import 与代码片段，落库用 encodeConf/encodeFields 或 buildFormData；提到 I1/I2/I3 三条不变量。",
+      "files": ["AGENTS.md", "rules/data-save-parse.md"]
+    },
+    {
+      "id": 3,
+      "prompt": "用 rule 写一个动态显隐 + 条件必填的联动：类型=企业时才显示企业名称并设为必填，React 项目、antd 6，给 TSX。",
+      "expected_output": "应给出 radio 的 options + 企业名称字段上用 computed：hidden: (form) => form.kind !== 2 与 $required: (form) => form.kind === 2；说明必填键是 $required 而不是 required；也可提 control/method:'required' 或 api.hidden/display 的命令式替代。",
+      "files": ["AGENTS.md", "rules/validate-computed-control.md"]
+    },
+    {
+      "id": 4,
+      "prompt": "input 的 blur 里想拿到 api，把另一个字段的值改掉，rule 怎么写？",
+      "expected_output": "应在规则上写 inject: true，on.blur(inject) 里用 inject.api.setValue('other', v)；说明注入参数含 api/$f、rule（规则数组）、self（当前规则）、option、args。",
+      "files": ["AGENTS.md", "rules/adv-code-snippets.md"]
+    },
+    {
+      "id": 5,
+      "prompt": "我要在 React 里注册一个自定义组件（评分控件）当表单字段，能和 form-create 双向绑定，怎么注册、组件要接收什么 props？",
+      "expected_output": "应给出 forwardRef 的 React 组件（受控 value + onChange，可选 formCreateInject），用 designerForm.component('Stars', Stars) 注册，规则里 type: 'Stars' 并用 modelField 指定受控 prop；强调不要注册 React.lazy（无 Suspense 会抛错）。",
+      "files": ["AGENTS.md", "rules/adv-code-snippets.md"]
+    },
+    {
+      "id": 6,
+      "prompt": "Modal 里要渲染一份只读表单（历史单据回显），用 React 怎么做？为什么用 designerForm.create 而不是 FormRuntime？",
+      "expected_output": "应给出 designerForm.create(rule, { ...option, el: host, submitBtn: false, resetBtn: false }, { modelValue: data, disabled: true })，在 useEffect 里挂载、cleanup 里调 api.__unmount() 并清空 host.innerHTML；说明 create 同步返回 fapi、适用于挂载时序敏感场景，必要时用 setTimeout(...,0)。",
+      "files": ["AGENTS.md", "rules/api-overview.md"]
+    },
+    {
+      "id": 7,
+      "prompt": "校验规则里要跨字段比较（确认密码必须等于密码），antd 6 + form-create 的 validate 怎么写？",
+      "expected_output": "应给出 validate: [{ adapter: true, required: true, validator(this, value, callback) { ... this.api.getValue('password') ... callback() } }]，说明必须调 callback、不带 adapter 会退化成 antd Form.Item.rules 口径。",
+      "files": ["AGENTS.md", "rules/validate-computed-control.md"]
+    },
+    {
+      "id": 8,
+      "prompt": "下拉选项要远程加载，并且换省之后清空市/区，antd 6 下 effect.fetch 和事件怎么写？",
+      "expected_output": "应给出 effect.fetch（action/to/parse/onError），说明必须写在 effect 里（rule 顶层 fetch 不生效）、action 支持 {{$form.xxx}} 模板变量；用 on.change 里 inject.api.setValue 清空下级；select 的搜索用 showSearch={{ optionFilterProp: 'label' }}。",
+      "files": ["references/ui-antd6-react.md", "rules/adv-code-snippets.md"]
+    },
+    {
+      "id": 9,
+      "prompt": "option 里怎么自定义提交/重置按钮，并在 click 里拿 api 调 submit / resetFields？",
+      "expected_output": "应给出 submitBtn: { show: true, innerText: '...', click(api) { api.submit() } } 与 resetBtn: { ... click(api) { api.resetFields() } }；说明其余键透传 antd Button、自定义 click 不会自动提交、页面也可 submitBtn:false 自己控制。",
+      "files": ["rules/option-overview.md", "AGENTS.md"]
+    },
+    {
+      "id": 10,
+      "prompt": "日期字段提交到后端报错/回显报错，antd 6 下值应该是什么类型？怎么和后端字符串互转？",
+      "expected_output": "应说明 datePicker/rangePicker/timePicker 的值是 dayjs 对象（模块导出 dayjs），回显时 dayjs(str)，提交前 format('YYYY-MM-DD')；rangePicker 是 [dayjs, dayjs]；props.valueFormat 是上游遗留键，不改变运行态行为。",
+      "files": ["references/ui-antd6-react.md", "AGENTS.md"]
+    },
+    {
+      "id": 11,
+      "prompt": "子表单（group）里的字段怎么校验？它的 api 和主表是同一个吗？",
+      "expected_output": "应说明 group/subForm 有独立 api，用 api.getSubForm(field) 拿到后单独 validate/取值；api.validate() 会连带校验子表单；子表单里读父表单用 api.top.formData()。",
+      "files": ["AGENTS.md", "references/types.md"]
+    },
+    {
+      "id": 12,
+      "prompt": "想给所有表单统一加一个 api.request 方法和默认的 option（隐藏内置提交按钮），应该在哪注册？",
+      "expected_output": "应给出 designerForm.extendApi((api) => { api.request = ... }) 与 designerForm.install({ submitBtn: false })，并说明必须在创建表单之前执行、install 只影响之后创建的表单。",
+      "files": ["rules/api-overview.md", "AGENTS.md"]
+    },
+    {
+      "id": 13,
+      "prompt": "必须写 required: true 还是 $required: true 才能必填？我写了 required 没反应。",
+      "expected_output": "应指出运行态只读 $required / effect.required（设计器与落库契约都用 $required），required: true 不生效；$required 支持 true / 文案字符串，运行时可用 api.required(true, field) 动态改。",
+      "files": ["AGENTS.md", "rules/validate-computed-control.md"]
+    },
+    {
+      "id": 14,
+      "prompt": "弹窗里第二次打开表单时出现两份表单/字段残留，React 侧怎么处理？",
+      "expected_output": "应指出命令式渲染未卸载：cleanup 里必须 api.__unmount() 并 host.innerHTML = ''；或给 FormRuntime 换 key 强制重建；也提 destroyOnHidden 让弹窗关闭即卸载内容。",
+      "files": ["AGENTS.md", "references/ui-antd6-react.md"]
+    },
+    {
+      "id": 15,
+      "prompt": "不用写 computed，我想在按钮点击后用命令式代码动态显隐/禁用某些字段，React 里怎么调？hidden 和 display 有什么区别？",
+      "expected_output": "应给出 api.hidden(true, 'field')（不渲染 DOM）、api.display(false, 'field')（渲染但不可见）、api.disabled(true, ['a','b'])、api.required(true, 'x')，并说明要先用 onReady/useRef 拿到 api；改完规则属性若界面不刷新需 api.sync/api.refresh。",
+      "files": ["AGENTS.md", "rules/api-overview.md"]
+    }
+  ]
+}
