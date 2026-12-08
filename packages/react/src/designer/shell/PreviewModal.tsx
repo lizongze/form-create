@@ -4,14 +4,15 @@
  * 四个页签：表单模式（真实渲染）/ 组件模式 / HTML 模式 / SQL 模式。
  * 源码页签带复制按钮；上游用 highlight.js 高亮，本仓未引入该依赖，直接展示源码（差异已记录）。
  *
- * 表单模式用 `formCreate.create()` 直接挂到宿主 div：Modal 内再套 FcForm 时，
- * 受弹窗挂载时序影响会偶发空白表单，这条路径与 canvas 之外的官方 API 一致、行为稳定。
+ * 表单模式走 `createRuntimeForm`（内部是运行时实例 viewForm）直接挂到宿主 div：
+ * Modal 内再套 FcForm 受挂载时序影响会偶发空白，这条路径更稳定；
+ * 用 viewForm 而不是 designerForm，预览才不会带出画布专用组件（如「表单项」的虚线框与拖拽提示）。
  */
 import { useEffect, useRef, useState } from 'react';
 
 import { Modal, Tabs } from 'antd';
 
-import { designerForm } from '../utils/form';
+import { createRuntimeForm } from '../../runtime/create';
 
 export interface PreviewModalProps {
   designer: any;
@@ -41,7 +42,7 @@ export function PreviewModal(props: PreviewModalProps) {
     // create() 内部用 flushSync 同步渲染，不能在 effect 里直接调用（React 会告警并可能抛错）
     const timer = setTimeout(() => {
       try {
-        const api = (designerForm as any).create(preview.rule || [], { ...(preview.option || {}), el: host });
+        const api = createRuntimeForm(preview.rule || [], { ...(preview.option || {}), el: host });
         if (api) preview.api = api;
       } catch (e) {
         // 预览失败不应影响弹窗本身

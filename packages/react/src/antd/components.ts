@@ -47,6 +47,7 @@ import FcUpload from './components/Upload';
 import FcFrame from './components/Frame';
 import FcSubForm from './components/SubForm';
 import FcGroup from './components/Group';
+import FcFormItem from './components/FormItem';
 
 /** antd 没有 Button.Group，用 Space 兜底（视觉上等价） */
 function AButtonGroup(props: any) {
@@ -173,6 +174,10 @@ const RAW_COMPONENTS: Record<string, any> = {
   fcFrame: FcFrame,
   fcSubForm: FcSubForm,
   fcGroup: FcGroup,
+  // 业务物料「表单项」容器的运行时形态；设计态视图在 designer/components/FormItemView，
+  // 由 designer 的 addComponent('fcFormItem', …, FormItemView) 覆盖到 designerForm。
+  // 注册在适配层而不是只靠 designer 注册，保证填报/预览页不依赖设计器模块的加载顺序。
+  fcFormItem: FcFormItem,
 };
 
 const SKIP_WRAP = new Set(['aForm']);
@@ -186,4 +191,4 @@ Object.keys(RAW_COMPONENTS).forEach((key) => {
 });
 
 export default components;
-export { AIcon, AButtonGroup, FcUpload, FcFrame, FcSubForm, FcGroup };
+export { AIcon, AButtonGroup, FcUpload, FcFrame, FcSubForm, FcGroup, FcFormItem };
