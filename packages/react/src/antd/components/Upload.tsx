@@ -67,6 +67,18 @@ export const FcUpload = forwardRef(function FcUpload(props: any, ref: any) {
     customRequest,
     previewMask,
     formCreateInject,
+    // antd Upload 的请求相关 props：不传下去的话 rc-upload 组出来的 customRequest option 里没有
+    // action（上传地址），核心 fetch 通道就会 POST 到空地址 —— 面板里配「上传的地址」等于没配。
+    action,
+    method,
+    headers,
+    data,
+    withCredentials,
+    accept,
+    multiple,
+    name,
+    beforeUpload,
+    disabled,
   } = props;
   const initial = props.fileList || toArray(props.value);
   const [uploadList, setUploadList] = useState<FcUploadFile[]>(() =>
@@ -140,6 +152,16 @@ export const FcUpload = forwardRef(function FcUpload(props: any, ref: any) {
     <div className="_fc-upload">
       <AntUpload
         ref={uploadRef}
+        action={action}
+        method={method || 'post'}
+        headers={headers}
+        data={data}
+        withCredentials={withCredentials}
+        accept={accept}
+        multiple={multiple}
+        name={name || 'file'}
+        beforeUpload={beforeUpload}
+        disabled={disabled}
         maxCount={limit}
         listType={listType || 'picture-card'}
         fileList={uploadList as any}
