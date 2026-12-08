@@ -19,6 +19,7 @@ function SectionDivider(props: { id?: string; children?: any }) {
 
 import EventConfig from '../components/EventConfig';
 import PropsInput from '../components/PropsInput';
+import TabChildren from '../components/TabChildren';
 import TypeSelect from '../components/TypeSelect';
 import Warning from '../components/Warning';
 
@@ -151,6 +152,10 @@ export function RightPanel(props: RightPanelProps) {
                     />
                   </div>
                 </div>
+              ) : null}
+              {/* 容器类物料（标签页）的子节点列表：商业版能力，上游设计器没有 */}
+              {state.activeRule && state.activeRule._menu && state.activeRule._menu.children === 'aTabPane' ? (
+                <TabChildren designer={designer} />
               ) : null}
             </>
           ) : null}

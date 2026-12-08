@@ -436,6 +436,10 @@ rule._fc_drag_tag = config.name;
     if (config.children && !_rule && !children.length) {
       for (let i = 0; i < (config.childrenLen || 1); i++) {
         const child = makeRule(state.dragRuleList[config.children]);
+        // 标签页的选项卡默认名带序号（选项卡1、选项卡2…），与面板「子节点列表」里新增的命名一致
+        if (config.children === 'aTabPane' && child && child.props) {
+          child.props.tab = `${t('com.aTabPane.name')}${i + 1}`;
+        }
         (drag || rule).children.push(child);
       }
     }
@@ -1744,6 +1748,58 @@ rule._fc_drag_tag = config.name;
     return getRuleDescription((box && box.children) || []);
   };
 
+  // ---------- 容器子节点（目前用于「标签页」的选项卡列表） ----------
+  // 画布上的容器规则：`inside` 物料（选项卡等）自身带 DragTool 壳；普通容器（标签页）在
+  // makeRule 返回的 DragTool 壳里是 children[0]。两种形态都归一到「真实规则」再取 children。
+  const realRuleOf = (rule: any): any => {
+    if (rule && rule.type === 'DragTool' && Array.isArray(rule.children) && rule.children[0]) {
+      return rule.children[0];
+    }
+    return rule;
+  };
+
+  const getTabPanes = (rule: any): any[] => {
+    const real = realRuleOf(rule);
+    return real && Array.isArray(real.children) ? real.children : [];
+  };
+
+  const tabPaneTitle = (pane: any): string => (pane && pane.props && pane.props.tab) || '';
+
+  /** 追加一个选项卡：按物料配置 makeRule，标题默认「选项卡N」，并选中/刷新画布 */
+  const addTabPane = (rule: any): any => {
+    const real = realRuleOf(rule);
+    const cfg = real && real._menu;
+    const item = cfg && cfg.children ? state.dragRuleList[cfg.children] : undefined;
+    if (!item) return undefined;
+    const panes = getTabPanes(real);
+    const next = makeRule(item);
+    next.props = next.props || {};
+    next.props.tab = `${t('com.aTabPane.name')}${panes.length + 1}`;
+    panes.push(next);
+    handleAddAfter({ rule: next });
+    updateTree();
+    return next;
+  };
+
+  /** 改选项卡标题：写 props.tab 并刷画布（标题由 aTabPane 的 tab 渲染） */
+  const setTabPaneTitle = (pane: any, title: string): void => {
+    if (!pane) return;
+    pane.props = pane.props || {};
+    pane.props.tab = title;
+    refreshCanvas();
+  };
+
+  const removeTabPane = (rule: any, pane: any): void => {
+    const panes = getTabPanes(rule);
+    const index = panes.indexOf(pane);
+    if (index < 0) return;
+    panes.splice(index, 1);
+    if (state.activeRule === pane) {
+      clearActiveRule();
+    }
+    handleRemoveAfter({ rule: pane });
+    updateTree();
+  };
   const getFormDescription = () => getFormRuleDescription(getDescription());
 
   const findSubFormCtx = (rule: any) => {
@@ -2198,6 +2254,11 @@ rule._fc_drag_tag = config.name;
     openPreview,
     closePreview,
     refreshCanvas,
+    getTabPanes,
+    tabPaneTitle,
+    addTabPane,
+    setTabPaneTitle,
+    removeTabPane,
     // 跨容器搬迁后：重建画布根规则并刷新，保证内层 DragBox 重新生成 vnode
     refreshCanvasTree: () => {
       setTopChildren(state.children);

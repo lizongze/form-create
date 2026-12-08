@@ -5,6 +5,32 @@ import { createDesignerState, getConfigDefault } from './state';
 const t = (key: string) => key;
 
 describe('designer/state（D5a：配置/菜单/物料/规则进出）', () => {
+  // @cost ~10ms
+  it('标签页：选项卡可增删改，标题默认带序号（子节点列表用）', () => {
+    const d: any = createDesignerState({}, { t });
+    const wrapper = d.makeRule(d.state.dragRuleList.aTabs);
+    const tabs = wrapper.type === 'DragTool' ? wrapper.children[0] : wrapper;
+
+    const panes = d.getTabPanes(tabs);
+    expect(panes).toHaveLength(1);
+    expect(d.tabPaneTitle(panes[0])).toBe('com.aTabPane.name1');
+
+    const added = d.addTabPane(tabs);
+    expect(added).toBeTruthy();
+    expect(d.getTabPanes(tabs)).toHaveLength(2);
+    expect(d.tabPaneTitle(added)).toBe('com.aTabPane.name2');
+
+    const beforeRename = d.state.version;
+    d.setTabPaneTitle(added, '企业信息');
+    expect(d.tabPaneTitle(added)).toBe('企业信息');
+    expect(d.state.version).toBeGreaterThan(beforeRename);
+
+    const beforeRemove = d.state.version;
+    d.removeTabPane(tabs, added);
+    expect(d.getTabPanes(tabs)).toHaveLength(1);
+    expect(d.state.version).toBeGreaterThan(beforeRemove);
+  });
+
   // @cost ~5ms
   it('getConfig：显式值优先、默认值兜底、未知键返回传入默认', () => {
     const d = createDesignerState({ showControl: false, formOptions: { form: { size: 'large' } } }, { t });

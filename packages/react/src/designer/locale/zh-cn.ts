@@ -349,6 +349,10 @@ const ZhCn = {
         dragEmpty: '拖拽左侧列表中的组件到此处',
         unload: '确定离开当前页面吗?',
         comList: '组件列表',
+        childrenList: '子节点列表',
+        addTab: '新增选项卡',
+        removeTab: '删除选项卡',
+        emptyTabs: '暂无选项卡，点击右上角 + 新增',
     },
     language: {
         name: '国际化配置',

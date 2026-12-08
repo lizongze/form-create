@@ -1807,3 +1807,66 @@
 ._fd-props-form,
 ._fd-style-form,
 ._fd-validate-form { padding: 0; }
+
+/* ---- 标签页：子节点列表（TabChildren）---- */
+._fd-tab-children {
+  padding: 2px 0 8px;
+}
+
+._fd-tab-children-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+._fd-tab-children-add,
+._fd-tab-child-remove {
+  padding: 0 4px;
+  height: 22px;
+  color: inherit;
+  opacity: 0.65;
+}
+
+._fd-tab-children-add:hover,
+._fd-tab-child-remove:hover {
+  opacity: 1;
+}
+
+._fd-tab-child-remove:hover {
+  color: #ff2e2e;
+}
+
+._fd-tab-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 4px;
+}
+
+._fd-tab-child-index {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 12px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+._fd-tab-child-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+._fd-tab-children-empty {
+  padding: 4px 0 8px;
+  font-size: 12px;
+  opacity: 0.6;
+}

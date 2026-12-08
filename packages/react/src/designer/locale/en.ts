@@ -348,6 +348,10 @@ const En = {
         dragEmpty: 'Drag the components from the list on the left here',
         unload: 'Are you sure you want to leave the current page?',
         comList: 'Component',
+        childrenList: 'Child Nodes',
+        addTab: 'Add tab',
+        removeTab: 'Remove tab',
+        emptyTabs: 'No tabs yet. Click + on the right to add one.',
     },
     language: {
         name: 'Language',
